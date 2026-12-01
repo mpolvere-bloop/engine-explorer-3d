@@ -86,6 +86,48 @@ button:active { background: #075b99; }
 
 #run { background: #16834b; }
 #stop { background: #b83b36; }
+
+#lessonPanel {
+  background: #172b3b;
+  color: white;
+  padding: 14px;
+  margin: 10px;
+  border-radius: 12px;
+  border: 1px solid #3984ad;
+  text-align: center;
+}
+
+#lessonPanel h2 {
+  font-size: 18px;
+  margin: 4px 0 10px;
+}
+
+#lessonTitle {
+  color: #55d6ff;
+  margin: 6px 0;
+}
+
+#lessonDescription {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+#lessonControls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px;
+}
+
+#lessonControls button {
+  background: #176b91;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 12px;
+  font-weight: bold;
+}
 </style>
 
 <script type="importmap">
@@ -111,12 +153,19 @@ button:active { background: #075b99; }
   </p>
 </div>
 
-<div id="controls">
-  <button id="run">RUN ENGINE</button>
-  <button id="stop">STOP ENGINE</button>
-  <button id="explode">Exploded View</button>
-  <button id="removePart">Remove Part</button>
-  <button id="reset">Reset</button>
+<div id="lessonPanel">
+  <h2>FOUR-STROKE ENGINE LESSON</h2>
+  <h3 id="lessonTitle">Select a stroke to begin</h3>
+  <p id="lessonDescription">
+    Learn how a four-stroke petrol engine works.
+  </p>
+</div>
+
+<div id="lessonControls">
+  <button id="intake">1. INTAKE</button>
+  <button id="compression">2. COMPRESSION</button>
+  <button id="power">3. POWER</button>
+  <button id="exhaust">4. EXHAUST</button>
 </div>
 
 <script type="module">
@@ -371,6 +420,98 @@ let running = false;
 let exploded = false;
 let engineAngle = 0;
 let engineSpeed = 3;
+
+
+// FOUR-STROKE LEARNING MODE
+
+const lessonStages = {
+  intake: {
+    title: "1. INTAKE STROKE",
+    description: "The piston moves DOWN. The intake valve opens and the air-fuel mixture enters the cylinder.",
+    position: -0.07
+  },
+
+  compression: {
+    title: "2. COMPRESSION STROKE",
+    description: "The piston moves UP. Both valves are closed while the air-fuel mixture is compressed.",
+    position: 0.57
+  },
+
+  power: {
+    title: "3. POWER STROKE",
+    description: "The spark plug ignites the compressed mixture. Expanding gases push the piston DOWN and produce power.",
+    position: -0.07
+  },
+
+  exhaust: {
+    title: "4. EXHAUST STROKE",
+    description: "The piston moves UP. The exhaust valve opens and burnt gases are pushed out of the cylinder.",
+    position: 0.57
+  }
+};
+
+function showLesson(stageName) {
+  const stage = lessonStages[stageName];
+
+  if (!stage) return;
+
+  if (exploded || parts.some(part => part.userData.removed)) {
+    document.getElementById("lessonTitle").textContent =
+      "Reassemble the engine first";
+
+    document.getElementById("lessonDescription").textContent =
+      "Return all parts and close Exploded View before starting a lesson.";
+
+    return;
+  }
+
+  running = false;
+  engineAngle = 0;
+
+  document.getElementById("run").textContent = "RUN ENGINE";
+  document.getElementById("partName").textContent = stage.title;
+  document.getElementById("partDescription").textContent = stage.description;
+
+  document.getElementById("lessonTitle").textContent = stage.title;
+  document.getElementById("lessonDescription").textContent = stage.description;
+
+  pistons.forEach((p, i) => {
+    p.mesh.position.y = stage.position;
+
+    const top = new THREE.Vector3(
+      p.x,
+      stage.position - 0.13,
+      0
+    );
+
+    const bottom = new THREE.Vector3(
+      p.x,
+      -0.35,
+      0.12
+    );
+
+    positionRod(rods[i], top, bottom);
+  });
+
+  crankGroup.rotation.set(0, 0, 0);
+}
+
+document.getElementById("intake").onclick = () => {
+  showLesson("intake");
+};
+
+document.getElementById("compression").onclick = () => {
+  showLesson("compression");
+};
+
+document.getElementById("power").onclick = () => {
+  showLesson("power");
+};
+
+document.getElementById("exhaust").onclick = () => {
+  showLesson("exhaust");
+};
+
 
 // SELECTION
 
