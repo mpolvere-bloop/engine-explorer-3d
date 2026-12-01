@@ -54,6 +54,26 @@
   </p>
 </div>
 <div id="controls">
+#info {
+  position: absolute;
+  bottom: 85px;
+  left: 12px;
+  right: 12px;
+  z-index: 3;
+  background: rgba(25, 40, 55, 0.95);
+  padding: 14px;
+  border-radius: 10px;
+  color: white;
+}
+
+#partName {
+  font-size: 18px;
+}
+
+#partDescription {
+  margin-top: 6px;
+  font-size: 14px;
+}
   <button id="explode">Exploded View</button>
   <button id="reset">Reset</button>
 </div>
@@ -126,7 +146,14 @@ function cylinder(parent, x, y, z, radius, height, material) {
 }
 
 // Engine block
-box(engine, 0, 0, 0, 3.5, 2.2, 2.1, darkMetal);
+const engineBlock = box(
+  engine, 0, 0, 0, 3.5, 2.2, 2.1, darkMetal
+);
+
+engineBlock.userData = {
+  name: "Engine Block",
+  description: "The main structure of the engine. It houses the cylinders and supports many internal components."
+};
 
 // Four cylinder sleeves and pistons
 const movingParts = [];
@@ -139,7 +166,11 @@ for (let i = 0; i < 4; i++) {
     mesh: sleeve,
     closed: 1.35,
     open: 3.0
-  });
+  }); 
+sleeve.userData = {
+  name: "Cylinder Sleeve " + (i + 1),
+  description: "A protective cylinder surface that guides the piston as it moves up and down."
+};
 
   const piston = cylinder(engine, x, 0.65, 0, 0.27, 0.25, red);
   movingParts.push({
@@ -148,6 +179,10 @@ for (let i = 0; i < 4; i++) {
     open: 2.2
   });
 }
+piston.userData = {
+  name: "Piston " + (i + 1),
+  description: "Moves up and down inside the cylinder, transferring combustion force to the connecting rod."
+};
 
 // Cylinder head
 const head = box(engine, 0, 1.7, 0, 3.7, 0.35, 2.3, metal);
@@ -156,10 +191,17 @@ movingParts.push({
   closed: 1.7,
   open: 4.0
 });
-
+head.userData = {
+  name: "Cylinder Head",
+  description: "Closes the top of the cylinders and houses the valves and combustion chambers."
+};
 // Crankshaft illustration
 const crank = cylinder(engine, 0, -1.25, 0, 0.17, 3.6, red);
 crank.rotation.z = Math.PI / 2;
+crank.userData = {
+  name: "Crankshaft",
+  description: "Converts the pistons' up-and-down movement into rotating motion."
+};
 
 // Floor grid
 const grid = new THREE.GridHelper(20, 20, 0x34506a, 0x243443);
@@ -167,6 +209,58 @@ grid.position.y = -1.5;
 scene.add(grid);
 
 let exploded = false;
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+
+let selectedObject = null;
+let originalMaterial = null;
+let downX = 0;
+let downY = 0;
+
+renderer.domElement.addEventListener("pointerdown", (event) => {
+  downX = event.clientX;
+  downY = event.clientY;
+});
+
+renderer.domElement.addEventListener("pointerup", (event) => {
+  const distance = Math.hypot(
+    event.clientX - downX,
+    event.clientY - downY
+  );
+
+  // Ignore finger movements used to rotate the engine.
+  if (distance > 8) return;
+
+  const rect = renderer.domElement.getBoundingClientRect();
+
+  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+  raycaster.setFromCamera(pointer, camera);
+
+  const hits = raycaster.intersectObjects(engine.children, false);
+
+  const part = hits.find(hit => hit.object.userData.name);
+
+  if (!part) return;
+
+  if (selectedObject) {
+    selectedObject.material = originalMaterial;
+  }
+
+  selectedObject = part.object;
+  originalMaterial = selectedObject.material;
+
+  selectedObject.material = originalMaterial.clone();
+  selectedObject.material.emissive.set(0x1555aa);
+  selectedObject.material.emissiveIntensity = 0.6;
+
+  document.getElementById("partName").textContent =
+    selectedObject.userData.name;
+
+  document.getElementById("partDescription").textContent =
+    selectedObject.userData.description;
+});
 
 document.getElementById("explode").onclick = () => {
   exploded = !exploded;
