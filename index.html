@@ -7,9 +7,7 @@
 <title>Engine Explorer 3D</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -24,7 +22,6 @@ canvas {
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 0;
   touch-action: none;
 }
 
@@ -37,34 +34,22 @@ header {
   pointer-events: none;
 }
 
-h2 {
-  margin: 0 0 6px;
-  font-size: 21px;
-}
-
-header p {
-  margin: 0;
-  font-size: 14px;
-  color: #cbd5e1;
-}
+h2 { margin: 0 0 5px; font-size: 21px; }
+header p { margin: 0; color: #cbd5e1; font-size: 13px; }
 
 #info {
   position: absolute;
-  bottom: 85px;
+  bottom: 116px;
   left: 10px;
   right: 10px;
-  min-height: 68px;
   padding: 12px;
+  min-height: 68px;
   border-radius: 10px;
-  background: rgba(25, 40, 55, 0.96);
+  background: rgba(25,40,55,.96);
   z-index: 3;
 }
 
-#partName {
-  font-size: 17px;
-  font-weight: bold;
-}
-
+#partName { font-weight: bold; font-size: 17px; }
 #partDescription {
   margin: 6px 0 0;
   font-size: 13px;
@@ -74,32 +59,33 @@ header p {
 
 #controls {
   position: absolute;
-  bottom: 12px;
+  bottom: 10px;
   left: 0;
   right: 0;
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 7px;
-  padding: 0 7px;
   z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 7px;
 }
 
 button {
   flex: 1;
   min-width: 0;
-  padding: 12px 7px;
+  padding: 11px 5px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #1685d4;
   color: white;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: bold;
 }
 
-button:active {
-  background: #075b99;
-}
+button:active { background: #075b99; }
+
+#run { background: #16834b; }
+#stop { background: #b83b36; }
 </style>
 
 <script type="importmap">
@@ -121,11 +107,13 @@ button:active {
 <div id="info">
   <div id="partName">Engine Explorer</div>
   <p id="partDescription">
-    Tap an engine component to learn what it does.
+    Press RUN ENGINE to watch the piston demonstration.
   </p>
 </div>
 
 <div id="controls">
+  <button id="run">RUN ENGINE</button>
+  <button id="stop">STOP ENGINE</button>
   <button id="explode">Exploded View</button>
   <button id="removePart">Remove Part</button>
   <button id="reset">Reset</button>
@@ -146,270 +134,253 @@ scene.background = new THREE.Color(0x101820);
 // CAMERA
 
 const camera = new THREE.PerspectiveCamera(
-  45,
-  window.innerWidth / window.innerHeight,
-  0.1,
-  100
+  45, window.innerWidth / window.innerHeight, 0.1, 100
 );
 
 camera.position.set(7, 5, 9);
 
 // RENDERER
 
-const renderer = new THREE.WebGLRenderer({
-  antialias: true
-});
+const renderer = new THREE.WebGLRenderer({ antialias: true });
 
-renderer.setSize(
-  window.innerWidth,
-  window.innerHeight
-);
-
-renderer.setPixelRatio(
-  Math.min(window.devicePixelRatio, 2)
-);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
 document.body.appendChild(renderer.domElement);
 
 // CAMERA CONTROLS
 
-const controls = new OrbitControls(
-  camera,
-  renderer.domElement
-);
-
+const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-controls.dampingFactor = 0.06;
 controls.target.set(0, 0.5, 0);
 controls.minDistance = 4;
 controls.maxDistance = 18;
 
 // LIGHTS
 
-scene.add(
-  new THREE.HemisphereLight(
-    0xffffff,
-    0x303040,
-    2
-  )
-);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x303040, 2));
 
-const light = new THREE.DirectionalLight(
-  0xffffff,
-  2.5
-);
-
+const light = new THREE.DirectionalLight(0xffffff, 2.5);
 light.position.set(5, 10, 7);
 scene.add(light);
 
 // MATERIALS
 
 const metal = new THREE.MeshStandardMaterial({
-  color: 0x89949d,
-  metalness: 0.7,
-  roughness: 0.3
+  color: 0x89949d, metalness: 0.7, roughness: 0.3
 });
 
 const darkMetal = new THREE.MeshStandardMaterial({
-  color: 0x343c45,
-  metalness: 0.6,
-  roughness: 0.4
+  color: 0x343c45, metalness: 0.6, roughness: 0.4
 });
 
 const red = new THREE.MeshStandardMaterial({
-  color: 0xd74735,
-  metalness: 0.3,
-  roughness: 0.4
+  color: 0xd74735, metalness: 0.3, roughness: 0.4
 });
 
-// ENGINE
+const gold = new THREE.MeshStandardMaterial({
+  color: 0xd5a33b, metalness: 0.6, roughness: 0.35
+});
+
+// ENGINE GROUP
 
 const engine = new THREE.Group();
 scene.add(engine);
 
-// COMPONENT COLLECTION
-
 const parts = [];
+const pistons = [];
+const rods = [];
 
 function registerPart(mesh, name, description, explodedY) {
-
   mesh.userData.name = name;
   mesh.userData.description = description;
   mesh.userData.originalPosition = mesh.position.clone();
   mesh.userData.explodedY = explodedY;
   mesh.userData.removed = false;
-
   parts.push(mesh);
-
   return mesh;
 }
 
-// BOX CREATOR
-
-function makeBox(
-  x, y, z,
-  width, height, depth,
-  material,
-  name,
-  description,
-  explodedY
-) {
-
+function makeBox(x,y,z,w,h,d,material,name,description,explodedY) {
   const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(width, height, depth),
-    material
+    new THREE.BoxGeometry(w,h,d), material
   );
-
-  mesh.position.set(x, y, z);
+  mesh.position.set(x,y,z);
   engine.add(mesh);
-
-  return registerPart(
-    mesh, name, description, explodedY
-  );
+  return registerPart(mesh,name,description,explodedY);
 }
 
-// CYLINDER CREATOR
-
-function makeCylinder(
-  x, y, z,
-  radius, height,
-  material,
-  name,
-  description,
-  explodedY
-) {
-
+function makeCylinder(x,y,z,r,h,material,name,description,explodedY) {
   const mesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(
-      radius, radius, height, 32
-    ),
-    material
+    new THREE.CylinderGeometry(r,r,h,32), material
   );
-
-  mesh.position.set(x, y, z);
+  mesh.position.set(x,y,z);
   engine.add(mesh);
-
-  return registerPart(
-    mesh, name, description, explodedY
-  );
+  return registerPart(mesh,name,description,explodedY);
 }
 
 // ENGINE BLOCK
 
 makeBox(
-  0, -0.65, 0,
-  3.7, 0.35, 2.2,
-  darkMetal,
+  0,-0.65,0,3.7,0.35,2.2,darkMetal,
   "Engine Block",
-  "The main structure of the engine. It supports the cylinders and internal components.",
+  "The main structure supporting the engine's cylinders and internal components.",
   -0.65
 );
 
 // SIDE WALLS
 
-makeBox(
-  -1.75, 0.1, 0,
-  0.2, 1.3, 2.1,
-  darkMetal,
-  "Left Engine Wall",
-  "The side wall supports and protects the internal engine components.",
-  0.1
-);
+makeBox(-1.75,0.1,0,0.2,1.3,2.1,darkMetal,
+  "Left Engine Wall","The left structural wall of the engine.",0.1);
 
-makeBox(
-  1.75, 0.1, 0,
-  0.2, 1.3, 2.1,
-  darkMetal,
-  "Right Engine Wall",
-  "The side wall supports and protects the internal engine components.",
-  0.1
-);
+makeBox(1.75,0.1,0,0.2,1.3,2.1,darkMetal,
+  "Right Engine Wall","The right structural wall of the engine.",0.1);
 
-// FRONT AND BACK WALLS
+makeBox(0,0.1,-1,3.5,1.3,0.15,darkMetal,
+  "Front Engine Wall","The front wall of the engine.",0.1);
 
-makeBox(
-  0, 0.1, -1.0,
-  3.5, 1.3, 0.15,
-  darkMetal,
-  "Front Engine Wall",
-  "The front wall forms part of the engine structure.",
-  0.1
-);
+makeBox(0,0.1,1,3.5,1.3,0.15,darkMetal,
+  "Rear Engine Wall","The rear wall of the engine.",0.1);
 
-makeBox(
-  0, 0.1, 1.0,
-  3.5, 1.3, 0.15,
-  darkMetal,
-  "Rear Engine Wall",
-  "The rear wall forms part of the engine structure.",
-  0.1
-);
+// CYLINDERS AND PISTONS
 
-// FOUR CYLINDERS AND PISTONS
-
-for (let i = 0; i < 4; i++) {
-
-  const x = -1.25 + i * 0.83;
+for (let i=0; i<4; i++) {
+  const x = -1.25 + i*0.83;
 
   makeCylinder(
-    x, 0.85, 0,
-    0.34, 1.2,
-    metal,
-    "Cylinder Sleeve " + (i + 1),
-    "The cylinder guides the piston as it moves up and down.",
+    x,0.85,0,0.34,1.2,metal,
+    "Cylinder Sleeve "+(i+1),
+    "Guides the piston as it travels up and down.",
     2.9
   );
 
-  makeCylinder(
-    x, 0.25, 0,
-    0.27, 0.25,
-    red,
-    "Piston " + (i + 1),
-    "The piston moves under combustion pressure and transfers force to the connecting rod.",
+  const piston = makeCylinder(
+    x,0.25,0,0.27,0.25,red,
+    "Piston "+(i+1),
+    "Moves inside the cylinder and transfers combustion force to the connecting rod.",
     2.1
   );
+
+  pistons.push({
+    mesh:piston,
+    x:x,
+    homeY:0.25,
+    phase:[0,Math.PI,Math.PI,0][i]
+  });
 }
 
 // CYLINDER HEAD
 
 makeBox(
-  0, 1.65, 0,
-  3.8, 0.35, 2.3,
-  metal,
+  0,1.65,0,3.8,0.35,2.3,metal,
   "Cylinder Head",
-  "The cylinder head closes the top of the engine and contains the combustion chambers and valves.",
-  4.0
+  "Closes the top of the cylinders and contains the combustion chambers and valves.",
+  4
 );
 
-// CRANKSHAFT
+// CRANKSHAFT ASSEMBLY
 
-const crank = makeCylinder(
-  0, -0.95, 0,
-  0.17, 3.3,
-  red,
+const crankGroup = new THREE.Group();
+engine.add(crankGroup);
+
+// Main shaft: its length runs along the X axis.
+
+const shaft = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.13,0.13,3.6,32),
+  gold
+);
+
+shaft.rotation.z = Math.PI/2;
+shaft.position.y = -0.55;
+crankGroup.add(shaft);
+
+// Crank webs and offset pins
+
+for (let i=0; i<4; i++) {
+  const x = -1.25 + i*0.83;
+
+  const web = new THREE.Mesh(
+    new THREE.BoxGeometry(0.18,0.65,0.22),
+    darkMetal
+  );
+
+  web.position.set(x,-0.55,0);
+  crankGroup.add(web);
+
+  const pin = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.11,0.11,0.23,24),
+    gold
+  );
+
+  pin.rotation.z = Math.PI/2;
+  pin.position.set(x,-0.35,0);
+  crankGroup.add(pin);
+}
+
+// CRANKSHAFT INFORMATION MARKER
+
+const crankMarker = makeBox(
+  0,-0.55,0.45,0.5,0.12,0.12,gold,
   "Crankshaft",
-  "The crankshaft converts the pistons' up-and-down movement into rotating motion.",
-  -0.95
+  "The crankshaft converts the pistons' up-and-down motion into rotation.",
+  -0.55
 );
 
-crank.rotation.z = Math.PI / 2;
+// CONNECTING RODS
+
+const rodMaterial = new THREE.MeshStandardMaterial({
+  color:0xc0c8cf,
+  metalness:0.65,
+  roughness:0.35
+});
+
+function makeRod() {
+  const rod = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.055,0.075,1,16),
+    rodMaterial
+  );
+  engine.add(rod);
+  return rod;
+}
+
+for (let i=0; i<4; i++) {
+  rods.push(makeRod());
+}
+
+function positionRod(rod, top, bottom) {
+  const direction = new THREE.Vector3().subVectors(bottom,top);
+  const length = direction.length();
+
+  rod.position.copy(top).add(bottom).multiplyScalar(0.5);
+  rod.quaternion.setFromUnitVectors(
+    new THREE.Vector3(0,1,0),
+    direction.normalize()
+  );
+  rod.scale.set(1,length,1);
+}
 
 // FLOOR GRID
 
-const grid = new THREE.GridHelper(
-  20, 20, 0x34506a, 0x243443
-);
-
+const grid = new THREE.GridHelper(20,20,0x34506a,0x243443);
 grid.position.y = -1.5;
 scene.add(grid);
 
+// ENGINE STATE
+
+let running = false;
+let exploded = false;
+let engineAngle = 0;
+let engineSpeed = 3;
+
 // SELECTION
+
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
 
 let selectedObject = null;
 let originalMaterial = null;
 
 function clearSelection() {
-
   if (selectedObject && originalMaterial) {
     selectedObject.material = originalMaterial;
   }
@@ -421,32 +392,30 @@ function clearSelection() {
     "Engine Explorer";
 
   document.getElementById("partDescription").textContent =
-    "Tap an engine component to learn what it does.";
+    "Select an engine component to learn about it.";
 
   document.getElementById("removePart").textContent =
     "Remove Part";
 }
 
-// EXPLODED VIEW
-
-let exploded = false;
+// UPDATE PART POSITIONS
 
 function updatePartPosition(part) {
-
   const home = part.userData.originalPosition;
+  const removed = part.userData.removed;
 
-  const offset = part.userData.removed ? 4 : 0;
-
-  part.position.x = home.x + offset;
-
-  part.position.y = exploded
-    ? part.userData.explodedY
-    : home.y;
-
+  part.position.x = home.x + (removed ? 4 : 0);
+  part.position.y = exploded ? part.userData.explodedY : home.y;
   part.position.z = home.z;
 }
 
+// EXPLODED VIEW
+
 document.getElementById("explode").onclick = () => {
+  if (running) {
+    running = false;
+    document.getElementById("run").textContent = "RUN ENGINE";
+  }
 
   exploded = !exploded;
 
@@ -456,18 +425,18 @@ document.getElementById("explode").onclick = () => {
     exploded ? "Reassemble" : "Exploded View";
 };
 
-// REMOVE OR RETURN INDIVIDUAL PART
+// REMOVE OR RETURN PART
 
 document.getElementById("removePart").onclick = () => {
-
   if (!selectedObject) {
-
     document.getElementById("partName").textContent =
       "Select a component first";
+    return;
+  }
 
+  if (running || exploded) {
     document.getElementById("partDescription").textContent =
-      "Tap an engine part before removing it.";
-
+      "Stop the engine and reassemble it before removing components.";
     return;
   }
 
@@ -483,133 +452,203 @@ document.getElementById("removePart").onclick = () => {
 
   document.getElementById("partDescription").textContent =
     selectedObject.userData.description +
-    (removed
-      ? " This component has been removed."
-      : " This component has been returned.");
+    (removed ? " Component removed." : " Component returned.");
 };
 
-// RESET EVERYTHING
+// RUN ENGINE
+
+document.getElementById("run").onclick = () => {
+  if (exploded) {
+    document.getElementById("partDescription").textContent =
+      "Reassemble the engine before starting it.";
+    return;
+  }
+
+  if (parts.some(part => part.userData.removed)) {
+    document.getElementById("partDescription").textContent =
+      "Return all removed parts before starting the engine.";
+    return;
+  }
+
+  running = true;
+
+  document.getElementById("run").textContent = "ENGINE RUNNING";
+
+  document.getElementById("partName").textContent =
+    "Engine Operating";
+
+  document.getElementById("partDescription").textContent =
+    "Watch the pistons move and the crankshaft rotate. This is an educational motion demonstration.";
+};
+
+// STOP ENGINE
+
+document.getElementById("stop").onclick = () => {
+  running = false;
+
+  document.getElementById("run").textContent = "RUN ENGINE";
+
+  pistons.forEach(p => {
+    p.mesh.position.y = p.homeY;
+  });
+
+  crankGroup.rotation.x = 0;
+  crankGroup.rotation.z = 0;
+
+  rods.forEach((rod,i) => {
+    const x = pistons[i].x;
+    positionRod(
+      rod,
+      new THREE.Vector3(x,0.12,0),
+      new THREE.Vector3(x,-0.35,0)
+    );
+  });
+
+  document.getElementById("partName").textContent =
+    "Engine Stopped";
+
+  document.getElementById("partDescription").textContent =
+    "The engine demonstration has stopped.";
+};
+
+// RESET
 
 document.getElementById("reset").onclick = () => {
-
+  running = false;
   exploded = false;
+  engineAngle = 0;
 
   parts.forEach(part => {
     part.userData.removed = false;
     updatePartPosition(part);
   });
 
-  document.getElementById("explode").textContent =
-    "Exploded View";
+  crankGroup.rotation.set(0,0,0);
+
+  pistons.forEach(p => {
+    p.mesh.position.y = p.homeY;
+  });
+
+  rods.forEach((rod,i) => {
+    const x = pistons[i].x;
+    positionRod(
+      rod,
+      new THREE.Vector3(x,0.12,0),
+      new THREE.Vector3(x,-0.35,0)
+    );
+  });
+
+  document.getElementById("run").textContent = "RUN ENGINE";
+  document.getElementById("explode").textContent = "Exploded View";
 
   clearSelection();
 
-  camera.position.set(7, 5, 9);
-  controls.target.set(0, 0.5, 0);
+  camera.position.set(7,5,9);
+  controls.target.set(0,0.5,0);
   controls.update();
 };
 
-// TAP TO SELECT COMPONENTS
-
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
+// PART SELECTION
 
 let downX = 0;
 let downY = 0;
 
-renderer.domElement.addEventListener(
-  "pointerdown",
-  event => {
-    downX = event.clientX;
-    downY = event.clientY;
-  }
-);
-
-renderer.domElement.addEventListener(
-  "pointerup",
-  event => {
-
-    const distance = Math.hypot(
-      event.clientX - downX,
-      event.clientY - downY
-    );
-
-    // Ignore rotation gestures.
-
-    if (distance > 8) return;
-
-    const rect =
-      renderer.domElement.getBoundingClientRect();
-
-    pointer.x =
-      ((event.clientX - rect.left) / rect.width) * 2 - 1;
-
-    pointer.y =
-      -((event.clientY - rect.top) / rect.height) * 2 + 1;
-
-    raycaster.setFromCamera(pointer, camera);
-
-    const hits = raycaster.intersectObjects(
-      parts,
-      false
-    );
-
-    if (hits.length === 0) return;
-
-    const part = hits[0].object;
-
-    clearSelection();
-
-    selectedObject = part;
-    originalMaterial = part.material;
-
-    part.material = originalMaterial.clone();
-
-    part.material.emissive.set(0x1555aa);
-    part.material.emissiveIntensity = 0.6;
-
-    document.getElementById("partName").textContent =
-      part.userData.name;
-
-    document.getElementById("partDescription").textContent =
-      part.userData.description;
-
-    document.getElementById("removePart").textContent =
-      part.userData.removed
-        ? "Return Part"
-        : "Remove Part";
-  }
-);
-
-// RESIZE
-
-window.addEventListener("resize", () => {
-
-  camera.aspect =
-    window.innerWidth / window.innerHeight;
-
-  camera.updateProjectionMatrix();
-
-  renderer.setSize(
-    window.innerWidth,
-    window.innerHeight
-  );
+renderer.domElement.addEventListener("pointerdown",event => {
+  downX = event.clientX;
+  downY = event.clientY;
 });
 
-// ANIMATION LOOP
+renderer.domElement.addEventListener("pointerup",event => {
+  const distance = Math.hypot(
+    event.clientX-downX,
+    event.clientY-downY
+  );
+
+  if (distance > 8) return;
+
+  const rect = renderer.domElement.getBoundingClientRect();
+
+  pointer.x = ((event.clientX-rect.left)/rect.width)*2-1;
+  pointer.y = -((event.clientY-rect.top)/rect.height)*2+1;
+
+  raycaster.setFromCamera(pointer,camera);
+
+  const hits = raycaster.intersectObjects(parts,false);
+
+  if (!hits.length) return;
+
+  clearSelection();
+
+  selectedObject = hits[0].object;
+  originalMaterial = selectedObject.material;
+
+  selectedObject.material = originalMaterial.clone();
+  selectedObject.material.emissive.set(0x1555aa);
+  selectedObject.material.emissiveIntensity = 0.6;
+
+  document.getElementById("partName").textContent =
+    selectedObject.userData.name;
+
+  document.getElementById("partDescription").textContent =
+    selectedObject.userData.description;
+
+  document.getElementById("removePart").textContent =
+    selectedObject.userData.removed ? "Return Part" : "Remove Part";
+});
+
+// ANIMATION CLOCK
+
+const clock = new THREE.Clock();
 
 function animate() {
-
   requestAnimationFrame(animate);
 
-  controls.update();
+  const delta = Math.min(clock.getDelta(),0.05);
 
-  renderer.render(scene, camera);
+  if (running) {
+    engineAngle += delta * engineSpeed;
+
+    // Four pistons move in repeating phases.
+    pistons.forEach((p,i) => {
+      const angle = engineAngle + p.phase;
+
+      const travel = Math.cos(angle);
+
+      p.mesh.position.y = p.homeY + travel*0.32;
+
+      const top = new THREE.Vector3(
+        p.x,
+        p.mesh.position.y-0.13,
+        0
+      );
+
+      const bottom = new THREE.Vector3(
+        p.x,
+        -0.35 + Math.cos(angle)*0.22,
+        0.12 + Math.sin(angle)*0.12
+      );
+
+      positionRod(rods[i],top,bottom);
+    });
+
+    // Rotating crankshaft demonstration.
+    crankGroup.rotation.x = engineAngle;
+  }
+
+  controls.update();
+  renderer.render(scene,camera);
 }
 
 animate();
 
-</script>
+// RESIZE
 
+window.addEventListener("resize",() => {
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+
+</script>
 </body>
 </html>
