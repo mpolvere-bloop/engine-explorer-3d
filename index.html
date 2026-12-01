@@ -3,82 +3,100 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>Engine Explorer 3D</title>
+
 <style>
-  body {
-    margin: 0;
-    overflow: hidden;
-    background: #101820;
-    color: white;
-    font-family: Arial, sans-serif;
-  }
-  header {
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    z-index: 2;
-  }
-  h2 { margin: 0 0 6px; }
-  p { margin: 0; color: #cbd5e1; }
-  #controls {
-    position: absolute;
-    bottom: 20px;
-    left: 0;
-    right: 0;
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-    z-index: 2;
-  }
-  button {
-    padding: 13px 17px;
-    border: 0;
-    border-radius: 9px;
-    background: #1685d4;
-    color: white;
-    font-size: 15px;
-  }
-</style>
-</head>
-<body>
-<header>
-  <h2>ENGINE EXPLORER 3D</h2>
-  <p>Drag to rotate • Pinch to zoom</p>
-</header>
+* {
+  box-sizing: border-box;
+}
 
-<div id="info">
-  <strong id="partName">Engine Explorer</strong>
-  <p id="partDescription">
-    Tap an engine part to learn about it.
-  </p>
-</div>
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #101820;
+  color: white;
+  font-family: Arial, sans-serif;
+}
 
-<div id="controls"> 
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  touch-action: none;
+}
+
+header {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+}
+
+header p {
+  margin: 0;
+  color: #cbd5e1;
+}
 
 #info {
   position: absolute;
-  bottom: 85px;
+  bottom: 82px;
   left: 12px;
   right: 12px;
   z-index: 3;
-  background: rgba(25, 40, 55, 0.95);
-  padding: 14px;
+  background: rgba(25, 40, 55, 0.96);
+  padding: 12px;
   border-radius: 10px;
   color: white;
+  min-height: 65px;
 }
 
 #partName {
-  font-size: 18px;
+  font-size: 17px;
+  font-weight: bold;
 }
 
 #partDescription {
-  margin-top: 6px;
-  font-size: 14px;
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #dbeafe;
 }
-  <button id="explode">Exploded View</button>
-  <button id="reset">Reset</button>
-</div>
+
+#controls {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  z-index: 4;
+}
+
+button {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: #1685d4;
+  color: white;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+button:active {
+  background: #075b99;
+}
+</style>
 
 <script type="importmap">
 {
@@ -87,213 +105,424 @@
   }
 }
 </script>
+</head>
+
+<body>
+
+<header>
+  <h2>ENGINE EXPLORER 3D</h2>
+  <p>Drag to rotate • Pinch to zoom • Tap parts to inspect</p>
+</header>
+
+<div id="info">
+  <div id="partName">Engine Explorer</div>
+  <p id="partDescription">
+    Tap an engine component to learn what it does.
+  </p>
+</div>
+
+<div id="controls">
+  <button id="explode">Exploded View</button>
+  <button id="reset">Reset</button>
+</div>
 
 <script type="module">
+
 import * as THREE from "three";
+
 import { OrbitControls } from
-  "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js";
+"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js";
+
+// SCENE
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x101820);
 
-const camera = new THREE.PerspectiveCamera(
-  45, window.innerWidth / window.innerHeight, 0.1, 100
-);
-camera.position.set(7, 6, 9);
+// CAMERA
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const camera = new THREE.PerspectiveCamera(
+  45,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  100
+);
+
+camera.position.set(7, 5, 9);
+
+// RENDERER
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
+
+renderer.setSize(
+  window.innerWidth,
+  window.innerHeight
+);
+
+renderer.setPixelRatio(
+  Math.min(window.devicePixelRatio, 2)
+);
+
 document.body.appendChild(renderer.domElement);
 
-const controls = new OrbitControls(camera, renderer.domElement);
+// ROTATION CONTROLS
+
+const controls = new OrbitControls(
+  camera,
+  renderer.domElement
+);
+
 controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.target.set(0, 0.5, 0);
+controls.minDistance = 4;
+controls.maxDistance = 18;
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x303040, 2));
+// LIGHTING
 
-const light = new THREE.DirectionalLight(0xffffff, 2.5);
+scene.add(
+  new THREE.HemisphereLight(
+    0xffffff,
+    0x303040,
+    2
+  )
+);
+
+const light = new THREE.DirectionalLight(
+  0xffffff,
+  2.5
+);
+
 light.position.set(5, 10, 7);
 scene.add(light);
 
+// MATERIALS
+
 const metal = new THREE.MeshStandardMaterial({
-  color: 0x89949d, metalness: 0.7, roughness: 0.3
+  color: 0x89949d,
+  metalness: 0.7,
+  roughness: 0.3
 });
+
 const darkMetal = new THREE.MeshStandardMaterial({
-  color: 0x343c45, metalness: 0.6, roughness: 0.4
+  color: 0x343c45,
+  metalness: 0.6,
+  roughness: 0.4
 });
+
 const red = new THREE.MeshStandardMaterial({
-  color: 0xd74735, metalness: 0.3, roughness: 0.4
+  color: 0xd74735,
+  metalness: 0.3,
+  roughness: 0.4
 });
+
+// ENGINE GROUP
 
 const engine = new THREE.Group();
 scene.add(engine);
 
+// HELPER FUNCTIONS
+
 function box(parent, x, y, z, sx, sy, sz, material) {
+
   const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(sx, sy, sz), material
+    new THREE.BoxGeometry(sx, sy, sz),
+    material
   );
+
   mesh.position.set(x, y, z);
   parent.add(mesh);
+
   return mesh;
 }
 
 function cylinder(parent, x, y, z, radius, height, material) {
+
   const mesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(radius, radius, height, 32),
+    new THREE.CylinderGeometry(
+      radius,
+      radius,
+      height,
+      32
+    ),
     material
   );
+
   mesh.position.set(x, y, z);
   parent.add(mesh);
+
   return mesh;
 }
 
-// Engine block
-const engineBlock = box(
-  engine, 0, 0, 0, 3.5, 2.2, 2.1, darkMetal
-);
+// MOVING COMPONENTS
 
-engineBlock.userData = {
-  name: "Engine Block",
-  description: "The main structure of the engine. It houses the cylinders and supports many internal components."
-};
-
-// Four cylinder sleeves and pistons
 const movingParts = [];
 
+// ENGINE BLOCK
+
+const base = box(
+  engine, 0, -0.65, 0,
+  3.7, 0.35, 2.2,
+  darkMetal
+);
+
+base.userData = {
+  name: "Engine Block",
+  description:
+  "The main structure of the engine. It supports the cylinders and internal moving components."
+};
+
+// Side walls leave the inside visible.
+
+box(engine, -1.75, 0.1, 0, 0.2, 1.3, 2.1, darkMetal);
+box(engine, 1.75, 0.1, 0, 0.2, 1.3, 2.1, darkMetal);
+
+box(engine, 0, 0.1, -1.0, 3.5, 1.3, 0.15, darkMetal);
+box(engine, 0, 0.1, 1.0, 3.5, 1.3, 0.15, darkMetal);
+
+// FOUR CYLINDERS AND PISTONS
+
 for (let i = 0; i < 4; i++) {
+
   const x = -1.25 + i * 0.83;
 
-  const sleeve = cylinder(engine, x, 1.35, 0, 0.34, 0.65, metal);
+  const sleeve = cylinder(
+    engine, x, 0.85, 0,
+    0.34, 1.2, metal
+  );
+
+  sleeve.userData = {
+    name: "Cylinder Sleeve " + (i + 1),
+    description:
+    "The cylinder provides a guided surface for the piston to move up and down."
+  };
+
   movingParts.push({
     mesh: sleeve,
-    closed: 1.35,
-    open: 3.0
-  }); 
-sleeve.userData = {
-  name: "Cylinder Sleeve " + (i + 1),
-  description: "A protective cylinder surface that guides the piston as it moves up and down."
-};
+    closed: 0.85,
+    open: 2.9
+  });
 
-  const piston = cylinder(engine, x, 0.65, 0, 0.27, 0.25, red);
+  const piston = cylinder(
+    engine, x, 0.25, 0,
+    0.27, 0.25, red
+  );
+
+  piston.userData = {
+    name: "Piston " + (i + 1),
+    description:
+    "The piston moves up and down under combustion pressure and transfers force to the connecting rod."
+  };
+
   movingParts.push({
     mesh: piston,
-    closed: 0.65,
-    open: 2.2
+    closed: 0.25,
+    open: 2.1
   });
 }
-piston.userData = {
-  name: "Piston " + (i + 1),
-  description: "Moves up and down inside the cylinder, transferring combustion force to the connecting rod."
-};
 
-// Cylinder head
-const head = box(engine, 0, 1.7, 0, 3.7, 0.35, 2.3, metal);
-movingParts.push({
-  mesh: head,
-  closed: 1.7,
-  open: 4.0
-});
+// CYLINDER HEAD
+
+const head = box(
+  engine, 0, 1.65, 0,
+  3.8, 0.35, 2.3,
+  metal
+);
+
 head.userData = {
   name: "Cylinder Head",
-  description: "Closes the top of the cylinders and houses the valves and combustion chambers."
-};
-// Crankshaft illustration
-const crank = cylinder(engine, 0, -1.25, 0, 0.17, 3.6, red);
-crank.rotation.z = Math.PI / 2;
-crank.userData = {
-  name: "Crankshaft",
-  description: "Converts the pistons' up-and-down movement into rotating motion."
+  description:
+  "The cylinder head closes the top of the engine and contains the combustion chambers and valves."
 };
 
-// Floor grid
-const grid = new THREE.GridHelper(20, 20, 0x34506a, 0x243443);
+movingParts.push({
+  mesh: head,
+  closed: 1.65,
+  open: 4.0
+});
+
+// CRANKSHAFT
+
+const crank = cylinder(
+  engine, 0, -0.95, 0,
+  0.17, 3.3, red
+);
+
+crank.rotation.z = Math.PI / 2;
+
+crank.userData = {
+  name: "Crankshaft",
+  description:
+  "The crankshaft converts the pistons' up-and-down movement into rotating motion."
+};
+
+// CRANKSHAFT IS NOT MOVED IN EXPLODED VIEW.
+
+// FLOOR GRID
+
+const grid = new THREE.GridHelper(
+  20, 20, 0x34506a, 0x243443
+);
+
 grid.position.y = -1.5;
 scene.add(grid);
 
+// EXPLODED VIEW
+
 let exploded = false;
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
-
-let selectedObject = null;
-let originalMaterial = null;
-let downX = 0;
-let downY = 0;
-
-renderer.domElement.addEventListener("pointerdown", (event) => {
-  downX = event.clientX;
-  downY = event.clientY;
-});
-
-renderer.domElement.addEventListener("pointerup", (event) => {
-  const distance = Math.hypot(
-    event.clientX - downX,
-    event.clientY - downY
-  );
-
-  // Ignore finger movements used to rotate the engine.
-  if (distance > 8) return;
-
-  const rect = renderer.domElement.getBoundingClientRect();
-
-  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-
-  raycaster.setFromCamera(pointer, camera);
-
-  const hits = raycaster.intersectObjects(engine.children, false);
-
-  const part = hits.find(hit => hit.object.userData.name);
-
-  if (!part) return;
-
-  if (selectedObject) {
-    selectedObject.material = originalMaterial;
-  }
-
-  selectedObject = part.object;
-  originalMaterial = selectedObject.material;
-
-  selectedObject.material = originalMaterial.clone();
-  selectedObject.material.emissive.set(0x1555aa);
-  selectedObject.material.emissiveIntensity = 0.6;
-
-  document.getElementById("partName").textContent =
-    selectedObject.userData.name;
-
-  document.getElementById("partDescription").textContent =
-    selectedObject.userData.description;
-});
 
 document.getElementById("explode").onclick = () => {
+
   exploded = !exploded;
 
   movingParts.forEach(part => {
-    part.mesh.position.y = exploded ? part.open : part.closed;
+
+    part.mesh.position.y =
+      exploded ? part.open : part.closed;
+
   });
 
   document.getElementById("explode").textContent =
     exploded ? "Reassemble Engine" : "Exploded View";
 };
 
+// RESET BUTTON
+
 document.getElementById("reset").onclick = () => {
-  controls.reset();
-  camera.position.set(7, 6, 9);
-  controls.target.set(0, 0, 0);
+
+  exploded = false;
+
+  movingParts.forEach(part => {
+    part.mesh.position.y = part.closed;
+  });
+
+  document.getElementById("explode").textContent =
+    "Exploded View";
+
+  camera.position.set(7, 5, 9);
+  controls.target.set(0, 0.5, 0);
+  controls.update();
+
+  clearSelection();
 };
 
+// PART SELECTION
+
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+
+let selectedObject = null;
+let originalMaterial = null;
+
+let downX = 0;
+let downY = 0;
+
+function clearSelection() {
+
+  if (selectedObject && originalMaterial) {
+    selectedObject.material = originalMaterial;
+  }
+
+  selectedObject = null;
+  originalMaterial = null;
+
+  document.getElementById("partName").textContent =
+    "Engine Explorer";
+
+  document.getElementById("partDescription").textContent =
+    "Tap an engine component to learn what it does.";
+}
+
+renderer.domElement.addEventListener(
+  "pointerdown",
+  (event) => {
+    downX = event.clientX;
+    downY = event.clientY;
+  }
+);
+
+renderer.domElement.addEventListener(
+  "pointerup",
+  (event) => {
+
+    const distance = Math.hypot(
+      event.clientX - downX,
+      event.clientY - downY
+    );
+
+    if (distance > 8) return;
+
+    const rect =
+      renderer.domElement.getBoundingClientRect();
+
+    pointer.x =
+      ((event.clientX - rect.left) / rect.width) * 2 - 1;
+
+    pointer.y =
+      -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+    raycaster.setFromCamera(pointer, camera);
+
+    const hits = raycaster.intersectObjects(
+      engine.children,
+      false
+    );
+
+    const part = hits.find(
+      hit => hit.object.userData.name
+    );
+
+    if (!part) return;
+
+    clearSelection();
+
+    selectedObject = part.object;
+    originalMaterial = selectedObject.material;
+
+    selectedObject.material =
+      originalMaterial.clone();
+
+    selectedObject.material.emissive.set(0x1555aa);
+    selectedObject.material.emissiveIntensity = 0.6;
+
+    document.getElementById("partName").textContent =
+      selectedObject.userData.name;
+
+    document.getElementById("partDescription").textContent =
+      selectedObject.userData.description;
+  }
+);
+
+// RESIZE
+
 window.addEventListener("resize", () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+
+  camera.aspect =
+    window.innerWidth / window.innerHeight;
+
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
 });
 
+// ANIMATION LOOP
+
 function animate() {
+
   requestAnimationFrame(animate);
+
   controls.update();
+
   renderer.render(scene, camera);
 }
+
 animate();
+
 </script>
+
 </body>
-  </html>
-  
+</html>
