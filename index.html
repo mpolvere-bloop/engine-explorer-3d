@@ -348,6 +348,80 @@ makeBox(
   4
 );
 
+
+// VALVES AND SPARK PLUGS
+
+const valves = [];
+const sparkPlugs = [];
+
+const valveMaterial = new THREE.MeshStandardMaterial({
+  color: 0x55aaff,
+  metalness: 0.6,
+  roughness: 0.3
+});
+
+const sparkMaterial = new THREE.MeshStandardMaterial({
+  color: 0xffdd33,
+  emissive: 0xff8800,
+  emissiveIntensity: 2
+});
+
+for (let i = 0; i < 4; i++) {
+  const x = -1.25 + i * 0.83;
+
+  // Intake valve
+  const intakeValve = makeCylinder(
+    x - 0.15, 1.43, 1.22,
+    0.10, 0.08, valveMaterial,
+    "Intake Valve " + (i + 1),
+    "Opens to allow the air-fuel mixture into the cylinder.",
+    2.8
+  );
+
+  const intakeStem = makeCylinder(
+    x - 0.15, 1.62, 1.22,
+    0.035, 0.32, metal,
+    "Intake Valve Stem " + (i + 1),
+    "Moves the intake valve open and closed.",
+    3
+  );
+
+  // Exhaust valve
+  const exhaustValve = makeCylinder(
+    x + 0.15, 1.43, 1.22,
+    0.10, 0.08, red,
+    "Exhaust Valve " + (i + 1),
+    "Opens to release burnt exhaust gases.",
+    2.8
+  );
+
+  const exhaustStem = makeCylinder(
+    x + 0.15, 1.62, 1.22,
+    0.035, 0.32, metal,
+    "Exhaust Valve Stem " + (i + 1),
+    "Moves the exhaust valve open and closed.",
+    3
+  );
+
+  valves.push({
+    intake: intakeValve,
+    intakeStem: intakeStem,
+    exhaust: exhaustValve,
+    exhaustStem: exhaustStem
+  });
+
+  // Spark plug
+  const plug = makeCylinder(
+    x, 1.94, 1.22,
+    0.075, 0.28, gold,
+    "Spark Plug " + (i + 1),
+    "Produces the spark that ignites the compressed air-fuel mixture.",
+    3.5
+  );
+
+  sparkPlugs.push(plug);
+}
+
 // CRANKSHAFT ASSEMBLY
 
 const crankGroup = new THREE.Group();
