@@ -179,6 +179,8 @@ button:active { background: #075b99; }
   <button id="compression">2. COMPRESSION</button>
   <button id="power">3. POWER</button>
   <button id="exhaust">4. EXHAUST</button>
+  <button id="playCycle">▶ Play Cycle</button>
+  <button id="stopCycle">■ Stop Cycle</button>
 </div>
 
 <div id="controls">
@@ -608,6 +610,38 @@ sparkPlugs.forEach((plug) => {
   crankGroup.rotation.set(0, 0, 0);
 }
 
+// AUTOMATIC FOUR-STROKE CYCLE
+
+let cycleTimer = null;
+let cycleIndex = 0;
+
+const cycleStages = [
+  "intake",
+  "compression",
+  "power",
+  "exhaust"
+];
+
+function stopLessonCycle() {
+  clearInterval(cycleTimer);
+  cycleTimer = null;
+}
+
+document.getElementById("playCycle").onclick = () => {
+  stopLessonCycle();
+
+  cycleIndex = 0;
+  showLesson(cycleStages[cycleIndex]);
+
+  cycleTimer = setInterval(() => {
+    cycleIndex = (cycleIndex + 1) % 4;
+    showLesson(cycleStages[cycleIndex]);
+  }, 2000);
+};
+
+document.getElementById("stopCycle").onclick = () => {
+  stopLessonCycle();
+};
 document.getElementById("intake").onclick = () => {
   showLesson("intake");
 };
