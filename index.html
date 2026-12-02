@@ -588,6 +588,17 @@ function showLesson(stageName) {
     positionRod(rods[i], top, bottom);
   });
 
+  valves.forEach((v) => {
+    const intakeOpen = stageName === "intake";
+    const exhaustOpen = stageName === "exhaust";
+
+    v.intake.position.y = intakeOpen ? 1.30 : 1.43;
+    v.intakeStem.position.y = intakeOpen ? 1.49 : 1.62;
+
+    v.exhaust.position.y = exhaustOpen ? 1.30 : 1.43;
+    v.exhaustStem.position.y = exhaustOpen ? 1.49 : 1.62;
+  });
+
   crankGroup.rotation.set(0, 0, 0);
 }
 
