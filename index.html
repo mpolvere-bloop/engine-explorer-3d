@@ -424,6 +424,44 @@ for (let i = 0; i < 4; i++) {
   sparkPlugs.push(plug);
 }
 
+// AIR AND FUEL PARTICLES
+
+const fuelParticles = [];
+
+const fuelGeometry = new THREE.SphereGeometry(
+  0.035, 8, 8
+);
+
+const fuelMaterial = new THREE.MeshStandardMaterial({
+  color: 0x33bbff,
+  emissive: 0x0088ff,
+  emissiveIntensity: 1.5,
+  transparent: true,
+  opacity: 0.85
+});
+
+for (let i = 0; i < 4; i++) {
+  const x = -1.25 + i * 0.83;
+
+  for (let j = 0; j < 15; j++) {
+    const particle = new THREE.Mesh(
+      fuelGeometry,
+      fuelMaterial
+    );
+
+    particle.position.set(x, 1.4, 0);
+    particle.visible = false;
+
+    engine.add(particle);
+
+    fuelParticles.push({
+      mesh: particle,
+      x: x,
+      offset: j / 15
+    });
+  }
+}
+
 // CRANKSHAFT ASSEMBLY
 
 const crankGroup = new THREE.Group();
