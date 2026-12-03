@@ -956,6 +956,34 @@ function animate() {
     crankGroup.rotation.x = angle;
   }
 
+  // ANIMATE AIR AND FUEL PARTICLES
+
+  const intakeActive =
+    cycleTimer !== null &&
+    cycleIndex === 0 &&
+    !exploded &&
+    !running;
+
+  fuelParticles.forEach((p) => {
+
+    p.mesh.visible = intakeActive;
+
+    if (intakeActive) {
+
+      const progress =
+        (performance.now() / 1500 + p.offset) % 1;
+
+      p.mesh.position.x =
+        p.x + Math.sin(progress * 10) * 0.12;
+
+      p.mesh.position.y =
+        1.4 - progress * 0.9;
+
+      p.mesh.position.z =
+        0.15 + Math.cos(progress * 8) * 0.12;
+    }
+  });
+
   controls.update();
   renderer.render(scene,camera);
 }
