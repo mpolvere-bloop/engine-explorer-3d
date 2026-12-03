@@ -614,6 +614,7 @@ sparkPlugs.forEach((plug) => {
 
 let cycleTimer = null;
 let cycleIndex = 0;
+let cycleStart = 0;
 
 const cycleStages = [
   "intake",
@@ -631,10 +632,12 @@ document.getElementById("playCycle").onclick = () => {
   stopLessonCycle();
 
   cycleIndex = 0;
+  cycleStart = performance.now();
   showLesson(cycleStages[cycleIndex]);
 
   cycleTimer = setInterval(() => {
     cycleIndex = (cycleIndex + 1) % 4;
+    cycleStart = performance.now();
     showLesson(cycleStages[cycleIndex]);
   }, 2000);
 };
@@ -920,6 +923,37 @@ function animate() {
 
     // Rotating crankshaft demonstration.
     crankGroup.rotation.x = engineAngle;
+  }
+
+  // SMOOTH LESSON ANIMATION
+
+  if (cycleTimer !== null && !running && !exploded) {
+
+    const phase = (performance.now() - cycleStart) / 2000;
+
+    const angle = Math.PI * (cycleIndex + Math.min(phase, 1));
+
+    pistons.forEach((p, i) => {
+
+      p.mesh.position.y =
+        p.homeY + Math.cos(angle) * 0.32;
+
+      const top = new THREE.Vector3(
+        p.x,
+        p.mesh.position.y - 0.13,
+        0
+      );
+
+      const bottom = new THREE.Vector3(
+        p.x,
+        -0.35 + Math.cos(angle) * 0.22,
+        0.12 + Math.sin(angle) * 0.12
+      );
+
+      positionRod(rods[i], top, bottom);
+    });
+
+    crankGroup.rotation.x = angle;
   }
 
   controls.update();
