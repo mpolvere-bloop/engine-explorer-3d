@@ -462,6 +462,37 @@ for (let i = 0; i < 4; i++) {
   }
 }
 
+// COMBUSTION EFFECTS
+
+const combustionEffects = [];
+
+const combustionGeometry =
+  new THREE.SphereGeometry(0.18, 16, 16);
+
+for (let i = 0; i < 4; i++) {
+
+  const x = -1.25 + i * 0.83;
+
+  const combustionMaterial =
+    new THREE.MeshBasicMaterial({
+      color: 0xff7700,
+      transparent: true,
+      opacity: 0.8,
+      depthWrite: false
+    });
+
+  const flame = new THREE.Mesh(
+    combustionGeometry,
+    combustionMaterial
+  );
+
+  flame.position.set(x, 0.95, 0);
+  flame.visible = false;
+
+  engine.add(flame);
+  combustionEffects.push(flame);
+}
+
 // CRANKSHAFT ASSEMBLY
 
 const crankGroup = new THREE.Group();
@@ -1019,6 +1050,33 @@ function animate() {
 
       p.mesh.position.z =
         0.15 + Math.cos(progress * 8) * 0.12;
+    }
+  });
+  // ANIMATE COMBUSTION EFFECTS
+
+  const powerActive =
+    cycleTimer !== null &&
+    cycleIndex === 2 &&
+    !exploded &&
+    !running;
+
+  combustionEffects.forEach((flame) => {
+
+    flame.visible = powerActive;
+
+    if (powerActive) {
+
+      const progress = Math.max(0, Math.min(
+        (performance.now() - cycleStart) / 2000,
+        1
+      ));
+
+      const expansion = 0.3 + progress * 1.7;
+
+      flame.scale.setScalar(expansion);
+
+      flame.material.opacity =
+        0.9 * (1 - progress);
     }
   });
 
