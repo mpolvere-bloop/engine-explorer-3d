@@ -978,10 +978,12 @@ document.getElementById("xray").onclick = () => {
     ).toLowerCase();
 
     const isCasing =
-      name.includes("block") ||
-      name.includes("wall") ||
-      name.includes("cylinder head") ||
-      name.includes("cylinder liner");
+  !name.includes("piston") &&
+  (
+    name.includes("block") ||
+    name.includes("wall") ||
+    name.includes("cylinder")
+  );
 
     if (!isCasing) return;
 
