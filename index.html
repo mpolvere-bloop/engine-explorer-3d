@@ -181,6 +181,7 @@ button:active { background: #075b99; }
   <button id="exhaust">4. EXHAUST</button>
   <button id="playCycle">▶ Play Cycle</button>
   <button id="stopCycle">■ Stop Cycle</button>
+  <button id="xray">X-Ray View</button>
 </div>
 
 <div id="controls">
@@ -954,6 +955,56 @@ renderer.domElement.addEventListener("pointerup",event => {
   document.getElementById("removePart").textContent =
     selectedObject.userData.removed ? "Return Part" : "Remove Part";
 });
+
+// X-RAY VIEW
+
+let xrayEnabled = false;
+
+const xrayMaterials = new Map();
+
+document.getElementById("xray").onclick = () => {
+
+  xrayEnabled = !xrayEnabled;
+
+  engine.traverse((part) => {
+
+    if (!part.isMesh) return;
+
+    const name = (
+      part.userData.partName ||
+      part.userData.name ||
+      part.name ||
+      ""
+    ).toLowerCase();
+
+    const isCasing =
+      name.includes("block") ||
+      name.includes("wall") ||
+      name.includes("cylinder head") ||
+      name.includes("cylinder liner");
+
+    if (!isCasing) return;
+
+    if (xrayEnabled) {
+
+      xrayMaterials.set(part, part.material);
+
+      part.material = part.material.clone();
+      part.material.transparent = true;
+      part.material.opacity = 0.12;
+      part.material.depthWrite = false;
+
+    } else if (xrayMaterials.has(part)) {
+
+      part.material.dispose();
+      part.material = xrayMaterials.get(part);
+      xrayMaterials.delete(part);
+    }
+  });
+
+  document.getElementById("xray").textContent =
+    xrayEnabled ? "Normal View" : "X-Ray View";
+};
 
 // ANIMATION CLOCK
 
