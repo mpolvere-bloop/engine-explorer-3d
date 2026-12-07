@@ -141,6 +141,37 @@ button:active { background: #075b99; }
   flex: 1 1 40%;
 }
 
+/* RPM SPEED CONTROLLER */
+
+#rpmPanel {
+  grid-column: 1 / -1;
+  width: 100%;
+  padding: 10px;
+  background: #162b3a;
+  border: 1px solid #3498db;
+  border-radius: 10px;
+  text-align: center;
+}
+
+#rpmPanel label {
+  display: block;
+  font-size: 14px;
+  font-weight: bold;
+  color: white;
+}
+
+#rpmValue {
+  color: #38bdf8;
+  font-size: 20px;
+}
+
+#rpmSlider {
+  width: 95%;
+  margin-top: 8px;
+  accent-color: #38bdf8;
+  touch-action: pan-x;
+}
+
 </style>
 
 <script type="importmap">
@@ -183,6 +214,21 @@ button:active { background: #075b99; }
   <button id="stopCycle">■ Stop Cycle</button>
   <button id="xray">X-Ray View</button>
   <button id="realistic">Realistic Mode</button>
+  <div id="rpmPanel">
+  <label for="rpmSlider">
+    Engine Speed:
+    <span id="rpmValue">900</span> RPM
+  </label>
+
+  <input
+    type="range"
+    id="rpmSlider"
+    min="600"
+    max="6500"
+    step="100"
+    value="900"
+  >
+</div>
 </div>
 
 <div id="controls">
@@ -1053,6 +1099,21 @@ renderer.domElement.addEventListener("pointerup",event => {
   document.getElementById("removePart").textContent =
     selectedObject.userData.removed ? "Return Part" : "Remove Part";
 });
+
+// RPM SPEED CONTROL
+
+const rpmSlider = document.getElementById("rpmSlider");
+const rpmValue = document.getElementById("rpmValue");
+
+function updateEngineSpeed() {
+  const rpm = Number(rpmSlider.value);
+  rpmValue.textContent = rpm.toLocaleString();
+  engineSpeed = (rpm / 900) * 3;
+}
+
+rpmSlider.addEventListener("input", updateEngineSpeed);
+
+updateEngineSpeed();
 
 // X-RAY VIEW
 
