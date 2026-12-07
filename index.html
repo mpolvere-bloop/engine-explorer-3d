@@ -182,6 +182,7 @@ button:active { background: #075b99; }
   <button id="playCycle">▶ Play Cycle</button>
   <button id="stopCycle">■ Stop Cycle</button>
   <button id="xray">X-Ray View</button>
+  <button id="realistic">Realistic Mode</button>
 </div>
 
 <div id="controls">
@@ -725,6 +726,32 @@ let cycleTimer = null;
 let cycleIndex = 0;
 let cycleStart = 0;
 
+// REALISTIC CYLINDER FIRING ORDER
+
+const firingOrder = [1, 3, 4, 2];
+
+const cylinderOffsets = [0, 1, 3, 2];
+
+let realisticMode = false;
+
+document.getElementById("realistic").onclick = () => {
+
+  stopLessonCycle();
+
+  realisticMode = !realisticMode;
+
+  document.getElementById("realistic").textContent =
+    realisticMode ? "Learning Mode" : "Realistic Mode";
+
+  document.getElementById("lessonTitle").textContent =
+    realisticMode ? "REALISTIC ENGINE MODE" : "LEARNING MODE";
+
+  document.getElementById("lessonDescription").textContent =
+    realisticMode
+      ? "Firing order: 1-3-4-2. Press Play Cycle to begin."
+      : "Select a stroke or press Play Cycle.";
+};
+
 const cycleStages = [
   "intake",
   "compression",
@@ -738,38 +765,70 @@ function stopLessonCycle() {
 }
 
 document.getElementById("playCycle").onclick = () => {
+
   stopLessonCycle();
 
-  cycleIndex = 0;
+  if (exploded || parts.some(p => p.userData.removed)) {
+    return;
+  }
+
+  cycleIndex = realisticMode ? 2 : 0;
   cycleStart = performance.now();
-  showLesson(cycleStages[cycleIndex]);
+
+  function updateCycleLesson() {
+
+    if (realisticMode) {
+
+      running = false;
+
+      const firingCylinder =
+        firingOrder[(cycleIndex + 2) % 4];
+
+      document.getElementById("lessonTitle").textContent =
+        "CYLINDER " + firingCylinder + " — POWER";
+
+      document.getElementById("lessonDescription").textContent =
+        "Firing order: 1-3-4-2. Each cylinder performs a different stroke.";
+
+    } else {
+
+      showLesson(cycleStages[cycleIndex]);
+
+    }
+  }
+
+  updateCycleLesson();
 
   cycleTimer = setInterval(() => {
+
     cycleIndex = (cycleIndex + 1) % 4;
     cycleStart = performance.now();
-    showLesson(cycleStages[cycleIndex]);
+
+    updateCycleLesson();
+
   }, 2000);
 };
 
 document.getElementById("stopCycle").onclick = () => {
   stopLessonCycle();
 };
-document.getElementById("intake").onclick = () => {
-  showLesson("intake");
-};
 
-document.getElementById("compression").onclick = () => {
-  showLesson("compression");
-};
+// MANUAL LESSON CONTROLS
 
-document.getElementById("power").onclick = () => {
-  showLesson("power");
-};
+cycleStages.forEach((stage) => {
 
-document.getElementById("exhaust").onclick = () => {
-  showLesson("exhaust");
-};
+  document.getElementById(stage).onclick = () => {
 
+    stopLessonCycle();
+
+    realisticMode = false;
+
+    document.getElementById("realistic").textContent =
+      "Realistic Mode";
+
+    showLesson(stage);
+  };
+});
 
 // SELECTION
 
@@ -1088,7 +1147,10 @@ function animate() {
 
   // SMOOTH LESSON ANIMATION
 
-  if (cycleTimer !== null && !running && !exploded) {
+  if (cycleTimer !== null &&
+    !running &&
+    !exploded &&
+    !realisticMode) {
 
     const phase = (performance.now() - cycleStart) / 2000;
 
@@ -1144,6 +1206,7 @@ function animate() {
         0.15 + Math.cos(progress * 8) * 0.12;
     }
   });
+
   // ANIMATE COMBUSTION EFFECTS
 
   const powerActive =
@@ -1203,6 +1266,142 @@ function animate() {
       );
     }
   });
+
+  // REALISTIC PISTON ANIMATION
+
+  if (realisticMode &&
+      cycleTimer !== null &&
+      !running &&
+      !exploded) {
+
+    const progress = Math.max(0, Math.min(
+      (performance.now() - cycleStart) / 2000,
+      1
+    ));
+
+    const crankAngle =
+      Math.PI * (cycleIndex + progress);
+
+    pistons.forEach((p, i) => {
+
+      const angle =
+        crankAngle + cylinderOffsets[i] * Math.PI;
+
+      p.mesh.position.y =
+        p.homeY + Math.cos(angle) * 0.32;
+
+      const top = new THREE.Vector3(
+        p.x,
+        p.mesh.position.y - 0.13,
+        0
+      );
+
+      const bottom = new THREE.Vector3(
+        p.x,
+        -0.35 + Math.cos(angle) * 0.22,
+        0.12 + Math.sin(angle) * 0.12
+      );
+
+      positionRod(rods[i], top, bottom);
+    });
+
+    // REALISTIC VALVE AND IGNITION TIMING
+
+    valves.forEach((v, i) => {
+
+      const stage =
+        (cycleIndex + cylinderOffsets[i]) % 4;
+
+      const intakeOpen = stage === 0;
+      const exhaustOpen = stage === 3;
+
+      v.intake.position.y =
+        intakeOpen ? 1.30 : 1.43;
+
+      v.intakeStem.position.y =
+        intakeOpen ? 1.49 : 1.62;
+
+      v.exhaust.position.y =
+        exhaustOpen ? 1.30 : 1.43;
+
+      v.exhaustStem.position.y =
+        exhaustOpen ? 1.49 : 1.62;
+
+      sparkPlugs[i].material =
+        stage === 2 && progress < 0.15
+          ? sparkMaterial
+          : gold;
+    });
+    // REALISTIC CYLINDER EFFECTS
+
+    fuelParticles.forEach((p, index) => {
+
+      const cylinder = Math.floor(index / 15);
+
+      const stage =
+        (cycleIndex + cylinderOffsets[cylinder]) % 4;
+
+      p.mesh.visible = stage === 0;
+
+      if (p.mesh.visible) {
+
+        const flow = (progress + p.offset) % 1;
+
+        p.mesh.position.x =
+          p.x + Math.sin(flow * 10) * 0.12;
+
+        p.mesh.position.y = 1.4 - flow * 0.9;
+
+        p.mesh.position.z =
+          0.15 + Math.cos(flow * 8) * 0.12;
+      }
+    });
+
+    combustionEffects.forEach((flame, i) => {
+
+      const stage =
+        (cycleIndex + cylinderOffsets[i]) % 4;
+
+      flame.visible = stage === 2;
+
+      if (flame.visible) {
+
+        flame.scale.setScalar(
+          0.3 + progress * 1.7
+        );
+
+        flame.material.opacity =
+          0.9 * (1 - progress);
+      }
+    });
+
+    exhaustParticles.forEach((p, index) => {
+
+      const cylinder = Math.floor(index / 15);
+
+      const stage =
+        (cycleIndex + cylinderOffsets[cylinder]) % 4;
+
+      p.mesh.visible = stage === 3;
+
+      if (p.mesh.visible) {
+
+        const flow = (progress + p.offset) % 1;
+
+        p.mesh.position.x =
+          p.x + 0.15 + Math.sin(flow * 10) * 0.12;
+
+        p.mesh.position.y = 1.43 + flow * 1.1;
+
+        p.mesh.position.z = 1.22 + flow * 0.3;
+
+        p.mesh.scale.setScalar(0.6 + flow * 1.4);
+      }
+    });
+
+
+    crankGroup.rotation.x = crankAngle;
+  }
 
   controls.update();
   renderer.render(scene,camera);
