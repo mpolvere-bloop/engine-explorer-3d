@@ -962,6 +962,7 @@ document.getElementById("removePart").onclick = () => {
 // RUN ENGINE
 
 document.getElementById("run").onclick = () => {
+  stopLessonCycle();
   if (exploded) {
     document.getElementById("partDescription").textContent =
       "Reassemble the engine before starting it.";
@@ -988,6 +989,7 @@ document.getElementById("run").onclick = () => {
 // STOP ENGINE
 
 document.getElementById("stop").onclick = () => {
+  stopLessonCycle();
   running = false;
 
   document.getElementById("run").textContent = "RUN ENGINE";
@@ -1018,6 +1020,7 @@ document.getElementById("stop").onclick = () => {
 // RESET
 
 document.getElementById("reset").onclick = () => {
+  stopLessonCycle();
   running = false;
   exploded = false;
   engineAngle = 0;
