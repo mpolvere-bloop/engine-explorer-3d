@@ -494,6 +494,45 @@ for (let i = 0; i < 4; i++) {
   combustionEffects.push(flame);
 }
 
+// EXHAUST GAS PARTICLES
+
+const exhaustParticles = [];
+
+const exhaustGeometry =
+  new THREE.SphereGeometry(0.045, 8, 8);
+
+const exhaustMaterial =
+  new THREE.MeshBasicMaterial({
+    color: 0x999999,
+    transparent: true,
+    opacity: 0.65,
+    depthWrite: false
+  });
+
+for (let i = 0; i < 4; i++) {
+
+  const x = -1.25 + i * 0.83;
+
+  for (let j = 0; j < 15; j++) {
+
+    const particle = new THREE.Mesh(
+      exhaustGeometry,
+      exhaustMaterial
+    );
+
+    particle.position.set(x, 1.4, 1.22);
+    particle.visible = false;
+
+    engine.add(particle);
+
+    exhaustParticles.push({
+      mesh: particle,
+      x: x,
+      offset: j / 15
+    });
+  }
+}
+
 // CRANKSHAFT ASSEMBLY
 
 const crankGroup = new THREE.Group();
@@ -1130,6 +1169,38 @@ function animate() {
 
       flame.material.opacity =
         0.9 * (1 - progress);
+    }
+  });
+
+  // ANIMATE EXHAUST GAS PARTICLES
+
+  const exhaustActive =
+    cycleTimer !== null &&
+    cycleIndex === 3 &&
+    !exploded &&
+    !running;
+
+  exhaustParticles.forEach((p) => {
+
+    p.mesh.visible = exhaustActive;
+
+    if (exhaustActive) {
+
+      const progress =
+        (performance.now() / 1800 + p.offset) % 1;
+
+      p.mesh.position.x =
+        p.x + 0.15 + Math.sin(progress * 10) * 0.12;
+
+      p.mesh.position.y =
+        1.43 + progress * 1.1;
+
+      p.mesh.position.z =
+        1.22 + progress * 0.3;
+
+      p.mesh.scale.setScalar(
+        0.6 + progress * 1.4
+      );
     }
   });
 
