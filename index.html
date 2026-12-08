@@ -1531,6 +1531,16 @@ document.getElementById("xray").onclick = () => {
     xrayEnabled ? "Normal View" : "X-Ray View";
 };
 
+const firingRing = new THREE.Mesh(
+  new THREE.TorusGeometry(0.28, 0.035, 8, 32),
+  new THREE.MeshBasicMaterial({ color: 0xffb020 })
+);
+
+firingRing.rotation.x = Math.PI / 2;
+firingRing.position.y = 2.3;
+firingRing.visible = false;
+engine.add(firingRing);
+
 // ANIMATION CLOCK
 
 const clock = new THREE.Clock();
@@ -1860,6 +1870,12 @@ function animate() {
   });
 
   controls.update();
+firingRing.visible = realisticMode && cycleTimer !== null;
+
+if (firingRing.visible) {
+  const cylinder = firingOrder[(cycleIndex + 2) % 4];
+  firingRing.position.x = pistons[cylinder - 1].x;
+}
   renderer.render(scene,camera);
 }
 
