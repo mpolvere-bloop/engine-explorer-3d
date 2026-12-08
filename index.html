@@ -86,6 +86,92 @@ button:active { background: #075b99; }
 
 #run { background: #16834b; }
 #stop { background: #b83b36; }
+
+
+#lessonPanel {
+  position: absolute;
+  top: 82px;
+  left: 10px;
+  right: 10px;
+  z-index: 5;
+  background: #172b3b;
+  color: white;
+  padding: 10px;
+  margin: 0;
+  border-radius: 12px;
+  border: 1px solid #3984ad;
+  text-align: center;
+}
+
+#lessonPanel h2 {
+  font-size: 17px;
+  margin: 4px 0 8px;
+}
+
+#lessonTitle {
+  color: #55d6ff;
+  margin: 6px 0;
+}
+
+#lessonDescription {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+#lessonControls {
+  position: absolute;
+  top: 225px;
+  left: 8px;
+  right: 8px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+}
+
+#lessonControls button {
+  background: #176b91;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 6px;
+  font-weight: bold;
+  flex: 1 1 40%;
+}
+
+/* RPM SPEED CONTROLLER */
+
+#rpmPanel {
+  grid-column: 1 / -1;
+  width: 100%;
+  padding: 10px;
+  background: #162b3a;
+  border: 1px solid #3498db;
+  border-radius: 10px;
+  text-align: center;
+}
+
+#rpmPanel label {
+  display: block;
+  font-size: 14px;
+  font-weight: bold;
+  color: white;
+}
+
+#rpmValue {
+  color: #38bdf8;
+  font-size: 20px;
+}
+
+#rpmSlider {
+  width: 95%;
+  margin-top: 8px;
+  accent-color: #38bdf8;
+  touch-action: pan-x;
+}
+
 </style>
 
 <script type="importmap">
@@ -109,6 +195,40 @@ button:active { background: #075b99; }
   <p id="partDescription">
     Press RUN ENGINE to watch the piston demonstration.
   </p>
+</div>
+
+<div id="lessonPanel">
+  <h2>FOUR-STROKE ENGINE LESSON</h2>
+  <h3 id="lessonTitle">Select a stroke to begin</h3>
+  <p id="lessonDescription">
+    Learn how a four-stroke petrol engine works.
+  </p>
+</div>
+
+<div id="lessonControls">
+  <button id="intake">1. INTAKE</button>
+  <button id="compression">2. COMPRESSION</button>
+  <button id="power">3. POWER</button>
+  <button id="exhaust">4. EXHAUST</button>
+  <button id="playCycle">▶ Play Cycle</button>
+  <button id="stopCycle">■ Stop Cycle</button>
+  <button id="xray">X-Ray View</button>
+  <button id="realistic">Realistic Mode</button>
+  <div id="rpmPanel">
+  <label for="rpmSlider">
+    Engine Speed:
+    <span id="rpmValue">900</span> RPM
+  </label>
+
+  <input
+    type="range"
+    id="rpmSlider"
+    min="600"
+    max="6500"
+    step="100"
+    value="900"
+  >
+</div>
 </div>
 
 <div id="controls">
@@ -278,6 +398,188 @@ makeBox(
   4
 );
 
+
+// VALVES AND SPARK PLUGS
+
+const valves = [];
+const sparkPlugs = [];
+
+const valveMaterial = new THREE.MeshStandardMaterial({
+  color: 0x55aaff,
+  metalness: 0.6,
+  roughness: 0.3
+});
+
+const sparkMaterial = new THREE.MeshStandardMaterial({
+  color: 0xffdd33,
+  emissive: 0xff8800,
+  emissiveIntensity: 2
+});
+
+for (let i = 0; i < 4; i++) {
+  const x = -1.25 + i * 0.83;
+
+  // Intake valve
+  const intakeValve = makeCylinder(
+    x - 0.15, 1.43, 1.22,
+    0.10, 0.08, valveMaterial,
+    "Intake Valve " + (i + 1),
+    "Opens to allow the air-fuel mixture into the cylinder.",
+    2.8
+  );
+
+  const intakeStem = makeCylinder(
+    x - 0.15, 1.62, 1.22,
+    0.035, 0.32, metal,
+    "Intake Valve Stem " + (i + 1),
+    "Moves the intake valve open and closed.",
+    3
+  );
+
+  // Exhaust valve
+  const exhaustValve = makeCylinder(
+    x + 0.15, 1.43, 1.22,
+    0.10, 0.08, red,
+    "Exhaust Valve " + (i + 1),
+    "Opens to release burnt exhaust gases.",
+    2.8
+  );
+
+  const exhaustStem = makeCylinder(
+    x + 0.15, 1.62, 1.22,
+    0.035, 0.32, metal,
+    "Exhaust Valve Stem " + (i + 1),
+    "Moves the exhaust valve open and closed.",
+    3
+  );
+
+  valves.push({
+    intake: intakeValve,
+    intakeStem: intakeStem,
+    exhaust: exhaustValve,
+    exhaustStem: exhaustStem
+  });
+
+  // Spark plug
+  const plug = makeCylinder(
+    x, 1.94, 1.22,
+    0.075, 0.28, gold,
+    "Spark Plug " + (i + 1),
+    "Produces the spark that ignites the compressed air-fuel mixture.",
+    3.5
+  );
+
+  sparkPlugs.push(plug);
+}
+
+// AIR AND FUEL PARTICLES
+
+const fuelParticles = [];
+
+const fuelGeometry = new THREE.SphereGeometry(
+  0.035, 8, 8
+);
+
+const fuelMaterial = new THREE.MeshStandardMaterial({
+  color: 0x33bbff,
+  emissive: 0x0088ff,
+  emissiveIntensity: 1.5,
+  transparent: true,
+  opacity: 0.85
+});
+
+for (let i = 0; i < 4; i++) {
+  const x = -1.25 + i * 0.83;
+
+  for (let j = 0; j < 15; j++) {
+    const particle = new THREE.Mesh(
+      fuelGeometry,
+      fuelMaterial
+    );
+
+    particle.position.set(x, 1.4, 0);
+    particle.visible = false;
+
+    engine.add(particle);
+
+    fuelParticles.push({
+      mesh: particle,
+      x: x,
+      offset: j / 15
+    });
+  }
+}
+
+// COMBUSTION EFFECTS
+
+const combustionEffects = [];
+
+const combustionGeometry =
+  new THREE.SphereGeometry(0.18, 16, 16);
+
+for (let i = 0; i < 4; i++) {
+
+  const x = -1.25 + i * 0.83;
+
+  const combustionMaterial =
+    new THREE.MeshBasicMaterial({
+      color: 0xff7700,
+      transparent: true,
+      opacity: 0.8,
+      depthWrite: false
+    });
+
+  const flame = new THREE.Mesh(
+    combustionGeometry,
+    combustionMaterial
+  );
+
+  flame.position.set(x, 0.95, 0);
+  flame.visible = false;
+
+  engine.add(flame);
+  combustionEffects.push(flame);
+}
+
+// EXHAUST GAS PARTICLES
+
+const exhaustParticles = [];
+
+const exhaustGeometry =
+  new THREE.SphereGeometry(0.045, 8, 8);
+
+const exhaustMaterial =
+  new THREE.MeshBasicMaterial({
+    color: 0x999999,
+    transparent: true,
+    opacity: 0.65,
+    depthWrite: false
+  });
+
+for (let i = 0; i < 4; i++) {
+
+  const x = -1.25 + i * 0.83;
+
+  for (let j = 0; j < 15; j++) {
+
+    const particle = new THREE.Mesh(
+      exhaustGeometry,
+      exhaustMaterial
+    );
+
+    particle.position.set(x, 1.4, 1.22);
+    particle.visible = false;
+
+    engine.add(particle);
+
+    exhaustParticles.push({
+      mesh: particle,
+      x: x,
+      offset: j / 15
+    });
+  }
+}
+
 // CRANKSHAFT ASSEMBLY
 
 const crankGroup = new THREE.Group();
@@ -372,6 +674,218 @@ let exploded = false;
 let engineAngle = 0;
 let engineSpeed = 3;
 
+
+// FOUR-STROKE LEARNING MODE
+
+const lessonStages = {
+  intake: {
+    title: "1. INTAKE STROKE",
+    description: "The piston moves DOWN. The intake valve opens and the air-fuel mixture enters the cylinder.",
+    position: -0.07
+  },
+
+  compression: {
+    title: "2. COMPRESSION STROKE",
+    description: "The piston moves UP. Both valves are closed while the air-fuel mixture is compressed.",
+    position: 0.57
+  },
+
+  power: {
+    title: "3. POWER STROKE",
+    description: "The spark plug ignites the compressed mixture. Expanding gases push the piston DOWN and produce power.",
+    position: -0.07
+  },
+
+  exhaust: {
+    title: "4. EXHAUST STROKE",
+    description: "The piston moves UP. The exhaust valve opens and burnt gases are pushed out of the cylinder.",
+    position: 0.57
+  }
+};
+
+function showLesson(stageName) {
+  const stage = lessonStages[stageName];
+
+  if (!stage) return;
+
+  if (exploded || parts.some(part => part.userData.removed)) {
+    document.getElementById("lessonTitle").textContent =
+      "Reassemble the engine first";
+
+    document.getElementById("lessonDescription").textContent =
+      "Return all parts and close Exploded View before starting a lesson.";
+
+    return;
+  }
+
+  running = false;
+  engineAngle = 0;
+
+  document.getElementById("run").textContent = "RUN ENGINE";
+  document.getElementById("partName").textContent = stage.title;
+  document.getElementById("partDescription").textContent = stage.description;
+
+  document.getElementById("lessonTitle").textContent = stage.title;
+  document.getElementById("lessonDescription").textContent = stage.description;
+
+  pistons.forEach((p, i) => {
+    p.mesh.position.y = stage.position;
+
+    const top = new THREE.Vector3(
+      p.x,
+      stage.position - 0.13,
+      0
+    );
+
+    const bottom = new THREE.Vector3(
+      p.x,
+      -0.35,
+      0.12
+    );
+
+    positionRod(rods[i], top, bottom);
+  });
+
+  valves.forEach((v) => {
+    const intakeOpen = stageName === "intake";
+    const exhaustOpen = stageName === "exhaust";
+
+    v.intake.position.y = intakeOpen ? 1.30 : 1.43;
+    v.intakeStem.position.y = intakeOpen ? 1.49 : 1.62;
+
+    v.exhaust.position.y = exhaustOpen ? 1.30 : 1.43;
+    v.exhaustStem.position.y = exhaustOpen ? 1.49 : 1.62;
+  });
+
+sparkPlugs.forEach((plug) => {
+  plug.material = stageName === "power"
+    ? sparkMaterial
+    : gold;
+});
+
+  crankGroup.rotation.set(0, 0, 0);
+}
+
+// AUTOMATIC FOUR-STROKE CYCLE
+
+let cycleTimer = null;
+let cycleIndex = 0;
+let cycleStart = 0;
+
+// REALISTIC CYLINDER FIRING ORDER
+
+const firingOrder = [1, 3, 4, 2];
+
+const cylinderOffsets = [0, 1, 3, 2];
+
+let realisticMode = false;
+
+document.getElementById("realistic").onclick = () => {
+
+  stopLessonCycle();
+
+  realisticMode = !realisticMode;
+
+  document.getElementById("realistic").textContent =
+    realisticMode ? "Learning Mode" : "Realistic Mode";
+
+  document.getElementById("lessonTitle").textContent =
+    realisticMode ? "REALISTIC ENGINE MODE" : "LEARNING MODE";
+
+  document.getElementById("lessonDescription").textContent =
+    realisticMode
+      ? "Firing order: 1-3-4-2. Press Play Cycle to begin."
+      : "Select a stroke or press Play Cycle.";
+};
+
+const cycleStages = [
+  "intake",
+  "compression",
+  "power",
+  "exhaust"
+];
+
+function stopLessonCycle() {
+  clearInterval(cycleTimer);
+  cycleTimer = null;
+}
+
+document.getElementById("playCycle").onclick = () => {
+
+  stopLessonCycle();
+
+  const hasRemovedParts = parts.some(p => p.userData.removed);
+
+if (exploded || hasRemovedParts) {
+  const steps = [];
+  if (exploded) steps.push("Close Exploded View.");
+  if (hasRemovedParts) steps.push("Return all removed parts.");
+
+  document.getElementById("lessonTitle").textContent =
+    "Reassemble the engine first";
+  document.getElementById("lessonDescription").textContent =
+    steps.join(" ") + " Then tap ▶ Play Cycle.";
+  return;
+}
+
+  cycleIndex = realisticMode ? 2 : 0;
+  cycleStart = performance.now();
+
+  function updateCycleLesson() {
+
+    if (realisticMode) {
+
+      running = false;
+
+      const firingCylinder =
+        firingOrder[(cycleIndex + 2) % 4];
+
+      document.getElementById("lessonTitle").textContent =
+        "CYLINDER " + firingCylinder + " — POWER";
+
+      document.getElementById("lessonDescription").textContent =
+        "Firing order: 1-3-4-2. Each cylinder performs a different stroke.";
+
+    } else {
+
+      showLesson(cycleStages[cycleIndex]);
+
+    }
+  }
+
+  updateCycleLesson();
+
+  cycleTimer = setInterval(() => {
+
+    cycleIndex = (cycleIndex + 1) % 4;
+    cycleStart = performance.now();
+
+    updateCycleLesson();
+
+  }, 2000);
+};
+
+document.getElementById("stopCycle").onclick = () => {
+  stopLessonCycle();
+};
+
+// MANUAL LESSON CONTROLS
+
+cycleStages.forEach((stage) => {
+
+  document.getElementById(stage).onclick = () => {
+
+    stopLessonCycle();
+
+    realisticMode = false;
+
+    document.getElementById("realistic").textContent =
+      "Realistic Mode";
+
+    showLesson(stage);
+  };
+});
+
 // SELECTION
 
 const raycaster = new THREE.Raycaster();
@@ -458,6 +972,7 @@ document.getElementById("removePart").onclick = () => {
 // RUN ENGINE
 
 document.getElementById("run").onclick = () => {
+  stopLessonCycle();
   if (exploded) {
     document.getElementById("partDescription").textContent =
       "Reassemble the engine before starting it.";
@@ -484,6 +999,7 @@ document.getElementById("run").onclick = () => {
 // STOP ENGINE
 
 document.getElementById("stop").onclick = () => {
+  stopLessonCycle();
   running = false;
 
   document.getElementById("run").textContent = "RUN ENGINE";
@@ -514,6 +1030,7 @@ document.getElementById("stop").onclick = () => {
 // RESET
 
 document.getElementById("reset").onclick = () => {
+  stopLessonCycle();
   running = false;
   exploded = false;
   engineAngle = 0;
@@ -596,6 +1113,73 @@ renderer.domElement.addEventListener("pointerup",event => {
     selectedObject.userData.removed ? "Return Part" : "Remove Part";
 });
 
+// RPM SPEED CONTROL
+
+const rpmSlider = document.getElementById("rpmSlider");
+const rpmValue = document.getElementById("rpmValue");
+
+function updateEngineSpeed() {
+  const rpm = Number(rpmSlider.value);
+  rpmValue.textContent = rpm.toLocaleString();
+  engineSpeed = (rpm / 900) * 3;
+}
+
+rpmSlider.addEventListener("input", updateEngineSpeed);
+
+updateEngineSpeed();
+
+// X-RAY VIEW
+
+let xrayEnabled = false;
+
+const xrayMaterials = new Map();
+
+document.getElementById("xray").onclick = () => {
+
+  xrayEnabled = !xrayEnabled;
+
+  engine.traverse((part) => {
+
+    if (!part.isMesh) return;
+
+    const name = (
+      part.userData.partName ||
+      part.userData.name ||
+      part.name ||
+      ""
+    ).toLowerCase();
+
+    const isCasing =
+  !name.includes("piston") &&
+  (
+    name.includes("block") ||
+    name.includes("wall") ||
+    name.includes("cylinder")
+  );
+
+    if (!isCasing) return;
+
+    if (xrayEnabled) {
+
+      xrayMaterials.set(part, part.material);
+
+      part.material = part.material.clone();
+      part.material.transparent = true;
+      part.material.opacity = 0.12;
+      part.material.depthWrite = false;
+
+    } else if (xrayMaterials.has(part)) {
+
+      part.material.dispose();
+      part.material = xrayMaterials.get(part);
+      xrayMaterials.delete(part);
+    }
+  });
+
+  document.getElementById("xray").textContent =
+    xrayEnabled ? "Normal View" : "X-Ray View";
+};
+
 // ANIMATION CLOCK
 
 const clock = new THREE.Clock();
@@ -633,6 +1217,264 @@ function animate() {
 
     // Rotating crankshaft demonstration.
     crankGroup.rotation.x = engineAngle;
+  }
+
+  // SMOOTH LESSON ANIMATION
+
+  if (cycleTimer !== null &&
+    !running &&
+    !exploded &&
+    !realisticMode) {
+
+    const phase = (performance.now() - cycleStart) / 2000;
+
+    const angle = Math.PI * (cycleIndex + Math.min(phase, 1));
+
+    pistons.forEach((p, i) => {
+
+      p.mesh.position.y =
+        p.homeY + Math.cos(angle) * 0.32;
+
+      const top = new THREE.Vector3(
+        p.x,
+        p.mesh.position.y - 0.13,
+        0
+      );
+
+      const bottom = new THREE.Vector3(
+        p.x,
+        -0.35 + Math.cos(angle) * 0.22,
+        0.12 + Math.sin(angle) * 0.12
+      );
+
+      positionRod(rods[i], top, bottom);
+    });
+
+    crankGroup.rotation.x = angle;
+  }
+
+  // ANIMATE AIR AND FUEL PARTICLES
+
+  const intakeActive =
+    cycleTimer !== null &&
+    cycleIndex === 0 &&
+    !exploded &&
+    !running;
+
+  fuelParticles.forEach((p) => {
+
+    p.mesh.visible = intakeActive;
+
+    if (intakeActive) {
+
+      const progress =
+        (performance.now() / 1500 + p.offset) % 1;
+
+      p.mesh.position.x =
+        p.x + Math.sin(progress * 10) * 0.12;
+
+      p.mesh.position.y =
+        1.4 - progress * 0.9;
+
+      p.mesh.position.z =
+        0.15 + Math.cos(progress * 8) * 0.12;
+    }
+  });
+
+  // ANIMATE COMBUSTION EFFECTS
+
+  const powerActive =
+    cycleTimer !== null &&
+    cycleIndex === 2 &&
+    !exploded &&
+    !running;
+
+  combustionEffects.forEach((flame) => {
+
+    flame.visible = powerActive;
+
+    if (powerActive) {
+
+      const progress = Math.max(0, Math.min(
+        (performance.now() - cycleStart) / 2000,
+        1
+      ));
+
+      const expansion = 0.3 + progress * 1.7;
+
+      flame.scale.setScalar(expansion);
+
+      flame.material.opacity =
+        0.9 * (1 - progress);
+    }
+  });
+
+  // ANIMATE EXHAUST GAS PARTICLES
+
+  const exhaustActive =
+    cycleTimer !== null &&
+    cycleIndex === 3 &&
+    !exploded &&
+    !running;
+
+  exhaustParticles.forEach((p) => {
+
+    p.mesh.visible = exhaustActive;
+
+    if (exhaustActive) {
+
+      const progress =
+        (performance.now() / 1800 + p.offset) % 1;
+
+      p.mesh.position.x =
+        p.x + 0.15 + Math.sin(progress * 10) * 0.12;
+
+      p.mesh.position.y =
+        1.43 + progress * 1.1;
+
+      p.mesh.position.z =
+        1.22 + progress * 0.3;
+
+      p.mesh.scale.setScalar(
+        0.6 + progress * 1.4
+      );
+    }
+  });
+
+  // REALISTIC PISTON ANIMATION
+
+  if (realisticMode &&
+      cycleTimer !== null &&
+      !running &&
+      !exploded) {
+
+    const progress = Math.max(0, Math.min(
+      (performance.now() - cycleStart) / 2000,
+      1
+    ));
+
+    const crankAngle =
+      Math.PI * (cycleIndex + progress);
+
+    pistons.forEach((p, i) => {
+
+      const angle =
+        crankAngle + cylinderOffsets[i] * Math.PI;
+
+      p.mesh.position.y =
+        p.homeY + Math.cos(angle) * 0.32;
+
+      const top = new THREE.Vector3(
+        p.x,
+        p.mesh.position.y - 0.13,
+        0
+      );
+
+      const bottom = new THREE.Vector3(
+        p.x,
+        -0.35 + Math.cos(angle) * 0.22,
+        0.12 + Math.sin(angle) * 0.12
+      );
+
+      positionRod(rods[i], top, bottom);
+    });
+
+    // REALISTIC VALVE AND IGNITION TIMING
+
+    valves.forEach((v, i) => {
+
+      const stage =
+        (cycleIndex + cylinderOffsets[i]) % 4;
+
+      const intakeOpen = stage === 0;
+      const exhaustOpen = stage === 3;
+
+      v.intake.position.y =
+        intakeOpen ? 1.30 : 1.43;
+
+      v.intakeStem.position.y =
+        intakeOpen ? 1.49 : 1.62;
+
+      v.exhaust.position.y =
+        exhaustOpen ? 1.30 : 1.43;
+
+      v.exhaustStem.position.y =
+        exhaustOpen ? 1.49 : 1.62;
+
+      sparkPlugs[i].material =
+        stage === 2 && progress < 0.15
+          ? sparkMaterial
+          : gold;
+    });
+    // REALISTIC CYLINDER EFFECTS
+
+    fuelParticles.forEach((p, index) => {
+
+      const cylinder = Math.floor(index / 15);
+
+      const stage =
+        (cycleIndex + cylinderOffsets[cylinder]) % 4;
+
+      p.mesh.visible = stage === 0;
+
+      if (p.mesh.visible) {
+
+        const flow = (progress + p.offset) % 1;
+
+        p.mesh.position.x =
+          p.x + Math.sin(flow * 10) * 0.12;
+
+        p.mesh.position.y = 1.4 - flow * 0.9;
+
+        p.mesh.position.z =
+          0.15 + Math.cos(flow * 8) * 0.12;
+      }
+    });
+
+    combustionEffects.forEach((flame, i) => {
+
+      const stage =
+        (cycleIndex + cylinderOffsets[i]) % 4;
+
+      flame.visible = stage === 2;
+
+      if (flame.visible) {
+
+        flame.scale.setScalar(
+          0.3 + progress * 1.7
+        );
+
+        flame.material.opacity =
+          0.9 * (1 - progress);
+      }
+    });
+
+    exhaustParticles.forEach((p, index) => {
+
+      const cylinder = Math.floor(index / 15);
+
+      const stage =
+        (cycleIndex + cylinderOffsets[cylinder]) % 4;
+
+      p.mesh.visible = stage === 3;
+
+      if (p.mesh.visible) {
+
+        const flow = (progress + p.offset) % 1;
+
+        p.mesh.position.x =
+          p.x + 0.15 + Math.sin(flow * 10) * 0.12;
+
+        p.mesh.position.y = 1.43 + flow * 1.1;
+
+        p.mesh.position.z = 1.22 + flow * 0.3;
+
+        p.mesh.scale.setScalar(0.6 + flow * 1.4);
+      }
+    });
+
+
+    crankGroup.rotation.x = crankAngle;
   }
 
   controls.update();
