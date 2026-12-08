@@ -172,6 +172,36 @@ button:active { background: #075b99; }
   touch-action: pan-x;
 }
 
+/* COLLAPSIBLE LEARNING CONTROLS */
+
+#toggleLessons {
+  position: absolute;
+  top: 225px;
+  left: 10px;
+  right: 10px;
+  z-index: 6;
+  padding: 12px;
+  background: #172b3b;
+  border: 1px solid #3984ad;
+  border-radius: 10px;
+  color: #55d6ff;
+  font-size: 14px;
+}
+
+#lessonControls {
+  display: none;
+  top: 275px;
+  max-height: 40vh;
+  overflow-y: auto;
+  background: #101820;
+  padding: 6px;
+  border-radius: 10px;
+}
+
+#lessonControls.expanded {
+  display: flex;
+}
+
 </style>
 
 <script type="importmap">
@@ -204,6 +234,10 @@ button:active { background: #075b99; }
     Learn how a four-stroke petrol engine works.
   </p>
 </div>
+
+<button id="toggleLessons">
+  ▼ Show Learning Controls
+</button>
 
 <div id="lessonControls">
   <button id="intake">1. INTAKE</button>
@@ -1320,6 +1354,31 @@ renderer.domElement.addEventListener("pointerup",event => {
   document.getElementById("removePart").textContent =
     selectedObject.userData.removed ? "Return Part" : "Remove Part";
 });
+
+// COLLAPSIBLE LEARNING MENU
+
+const toggleLessons =
+  document.getElementById("toggleLessons");
+
+const lessonControls =
+  document.getElementById("lessonControls");
+
+toggleLessons.setAttribute("aria-expanded", "false");
+
+toggleLessons.onclick = () => {
+
+  const expanded =
+    lessonControls.classList.toggle("expanded");
+
+  toggleLessons.textContent = expanded
+    ? "▲ Hide Learning Controls"
+    : "▼ Show Learning Controls";
+
+  toggleLessons.setAttribute(
+    "aria-expanded",
+    String(expanded)
+  );
+};
 
 // RPM SPEED CONTROL
 
