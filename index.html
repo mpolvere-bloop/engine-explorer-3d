@@ -1870,12 +1870,14 @@ function animate() {
   });
 
   controls.update();
+
 firingRing.visible = realisticMode && cycleTimer !== null;
 
 if (firingRing.visible) {
   const cylinder = firingOrder[(cycleIndex + 2) % 4];
   firingRing.position.x = pistons[cylinder - 1].x;
 }
+
   renderer.render(scene,camera);
 }
 
