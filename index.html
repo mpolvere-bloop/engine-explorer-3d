@@ -797,6 +797,78 @@ crankGroup.children.forEach((part) => {
 
 crankGroup.position.y = -0.55;
 
+
+// TIMING CHAIN ASSEMBLY
+
+const timingChain = new THREE.Group();
+engine.add(timingChain);
+
+const chainPath = new THREE.CurvePath();
+
+function chainPoint(y, z) {
+  return new THREE.Vector3(1.95, y, z);
+}
+
+// Closed path around the three sprockets.
+
+const chainPoints = [
+  chainPoint(2.49, -0.65),
+  chainPoint(2.49, 0.65),
+  chainPoint(2.39, 0.89),
+  chainPoint(2.15, 0.99),
+  chainPoint(-0.55, 0.17),
+  chainPoint(-0.67, 0.12),
+  chainPoint(-0.72, 0),
+  chainPoint(-0.67, -0.12),
+  chainPoint(-0.55, -0.17),
+  chainPoint(2.15, -0.99),
+  chainPoint(2.39, -0.89),
+  chainPoint(2.49, -0.65)
+];
+
+for (let i = 0; i < chainPoints.length - 1; i++) {
+  chainPath.add(
+    new THREE.LineCurve3(
+      chainPoints[i],
+      chainPoints[i + 1]
+    )
+  );
+}
+
+const chainLinks = [];
+
+const chainMaterial =
+  new THREE.MeshStandardMaterial({
+    color: 0x9ca3af,
+    metalness: 0.8,
+    roughness: 0.35
+  });
+
+const chainLength = chainPath.getLength();
+
+const linkCount = Math.round(
+  chainLength / 0.067
+);
+
+const linkGeometry = new THREE.BoxGeometry(
+  0.15, 0.045, 0.055
+);
+
+for (let i = 0; i < linkCount; i++) {
+
+  const link = new THREE.Mesh(
+    linkGeometry,
+    chainMaterial
+  );
+
+  link.position.copy(
+    chainPath.getPointAt(i / linkCount)
+  );
+
+  timingChain.add(link);
+  chainLinks.push(link);
+}
+
 // FLOOR GRID
 
 const grid = new THREE.GridHelper(20,20,0x34506a,0x243443);
@@ -1617,6 +1689,30 @@ function animate() {
 
   camshafts.forEach((cam) => {
     cam.rotation.x = crankGroup.rotation.x / 2;
+  });
+
+
+  // TIMING CHAIN ANIMATION
+
+  const chainTravel =
+    crankGroup.rotation.x * 0.17;
+
+  chainLinks.forEach((link, i) => {
+
+    const distance =
+      i / linkCount + chainTravel / chainLength;
+
+    const u = ((distance % 1) + 1) % 1;
+
+    const point = chainPath.getPointAt(u);
+    const tangent = chainPath.getTangentAt(u);
+
+    link.position.copy(point);
+
+    link.rotation.x = Math.atan2(
+      tangent.z,
+      tangent.y
+    );
   });
 
   controls.update();
