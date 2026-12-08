@@ -1122,8 +1122,13 @@ if (exploded || hasRemovedParts) {
       document.getElementById("lessonTitle").textContent =
         "CYLINDER " + firingCylinder + " — POWER";
 
-      document.getElementById("lessonDescription").textContent =
-        "Firing order: 1-3-4-2. Each cylinder performs a different stroke.";
+      const cylinderReadout = cylinderOffsets.map((offset, i) => {
+  const stroke = cycleStages[(cycleIndex + offset) % 4];
+  return `Cyl ${i + 1}: ${stroke}`;
+});
+
+document.getElementById("lessonDescription").textContent =
+  cylinderReadout.join(" · ");
 
     } else {
 
