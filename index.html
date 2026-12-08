@@ -722,6 +722,81 @@ for (let side = 0; side < 2; side++) {
   camshafts.push(camGroup);
 }
 
+// TIMING SPROCKETS
+
+const sprocketMaterial =
+  new THREE.MeshStandardMaterial({
+    color: 0xb5b5b5,
+    metalness: 0.8,
+    roughness: 0.3
+  });
+
+function createSprocket(radius, teeth) {
+
+  const group = new THREE.Group();
+
+  const wheel = new THREE.Mesh(
+    new THREE.CylinderGeometry(
+      radius, radius, 0.12, 48
+    ),
+    sprocketMaterial
+  );
+
+  wheel.rotation.z = Math.PI / 2;
+  group.add(wheel);
+
+  for (let i = 0; i < teeth; i++) {
+
+    const angle = i * Math.PI * 2 / teeth;
+
+    const tooth = new THREE.Mesh(
+      new THREE.BoxGeometry(
+        0.12, 0.08, 0.07
+      ),
+      sprocketMaterial
+    );
+
+    tooth.position.set(
+      0,
+      Math.cos(angle) * radius,
+      Math.sin(angle) * radius
+    );
+
+    tooth.rotation.x = angle;
+
+    group.add(tooth);
+  }
+
+  return group;
+}
+
+// CAMSHAFT SPROCKETS
+
+camshafts.forEach((cam) => {
+
+  const sprocket = createSprocket(0.34, 32);
+
+  sprocket.position.x = 1.95;
+
+  cam.add(sprocket);
+});
+
+// CRANKSHAFT SPROCKET
+
+const crankSprocket = createSprocket(0.17, 16);
+
+crankSprocket.position.set(1.95, -0.55, 0);
+
+crankGroup.add(crankSprocket);
+
+// CORRECT CRANKSHAFT ROTATION PIVOT
+
+crankGroup.children.forEach((part) => {
+  part.position.y += 0.55;
+});
+
+crankGroup.position.y = -0.55;
+
 // FLOOR GRID
 
 const grid = new THREE.GridHelper(20,20,0x34506a,0x243443);
