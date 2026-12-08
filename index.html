@@ -814,9 +814,19 @@ document.getElementById("playCycle").onclick = () => {
 
   stopLessonCycle();
 
-  if (exploded || parts.some(p => p.userData.removed)) {
-    return;
-  }
+  const hasRemovedParts = parts.some(p => p.userData.removed);
+
+if (exploded || hasRemovedParts) {
+  const steps = [];
+  if (exploded) steps.push("Close Exploded View.");
+  if (hasRemovedParts) steps.push("Return all removed parts.");
+
+  document.getElementById("lessonTitle").textContent =
+    "Reassemble the engine first";
+  document.getElementById("lessonDescription").textContent =
+    steps.join(" ") + " Then tap ▶ Play Cycle.";
+  return;
+}
 
   cycleIndex = realisticMode ? 2 : 0;
   cycleStart = performance.now();
