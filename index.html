@@ -1414,7 +1414,11 @@ renderer.domElement.addEventListener("pointerup", event => {
 
   clearSelection();
 
-  selectedObject = hits[0].object;
+  const hit = xrayEnabled
+  ? hits.find(hit => !xrayMaterials.has(hit.object)) ?? hits[0]
+  : hits[0];
+
+selectedObject = hit.object;
   originalMaterial = selectedObject.material;
 
   selectedObject.material = originalMaterial.clone();
