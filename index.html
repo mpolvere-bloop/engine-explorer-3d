@@ -1318,6 +1318,18 @@ document.getElementById("reset").onclick = () => {
   exploded = false;
   engineAngle = 0;
 
+realisticMode = false;
+cycleIndex = 0;
+
+document.getElementById("realistic").textContent = "Realistic Mode";
+document.getElementById("lessonTitle").textContent = "Ready to start";
+document.getElementById("lessonDescription").textContent =
+  "Open Learning Controls and tap Play Cycle to start with intake.";
+
+sparkPlugs.forEach(plug => {
+  plug.material = gold;
+});
+
   parts.forEach(part => {
     part.userData.removed = false;
     updatePartPosition(part);
