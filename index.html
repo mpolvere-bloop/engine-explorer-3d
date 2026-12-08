@@ -254,6 +254,7 @@ button:active { background: #075b99; }
 </header>
 
 <div id="info">
+  <div id="pistonStroke" hidden style="margin-top: 4px; color: #55d6ff;"></div>
   <div id="partName">Engine Explorer</div>
   <p id="partDescription">
     Press RUN ENGINE to watch the piston demonstration.
@@ -1544,7 +1545,23 @@ firingRing.rotation.x = Math.PI / 2;
 firingRing.position.y = 2.3;
 firingRing.visible = false;
 engine.add(firingRing);
+const pistonStroke = document.getElementById("pistonStroke");
 
+function updatePistonReadout() {
+  const index = pistons.findIndex(p => p.mesh === selectedObject);
+    const active = index >= 0 && realisticMode && cycleTimer !== null;
+
+      pistonStroke.hidden = !active;
+        if (!active) return;
+
+          const stage = (cycleIndex + cylinderOffsets[index]) % 4;
+            const label = "Current stroke: " + cycleStages[stage];
+
+              if (pistonStroke.textContent !== label) {
+                  pistonStroke.textContent = label;
+                    }
+                    }
+                    
 // ANIMATION CLOCK
 
 const clock = new THREE.Clock();
@@ -1881,6 +1898,8 @@ if (firingRing.visible) {
   const cylinder = firingOrder[(cycleIndex + 2) % 4];
   firingRing.position.x = pistons[cylinder - 1].x;
 }
+
+updatePistonReadout();
 
   renderer.render(scene,camera);
 }
