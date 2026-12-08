@@ -1342,18 +1342,27 @@ document.getElementById("reset").onclick = () => {
 
 // PART SELECTION
 
-let downX = 0;
-let downY = 0;
+let tapStart = null;
 
-renderer.domElement.addEventListener("pointerdown",event => {
-  downX = event.clientX;
-  downY = event.clientY;
+renderer.domElement.addEventListener("pointerdown", event => {
+  tapStart = event.isPrimary && event.button === 0
+    ? { id: event.pointerId, x: event.clientX, y: event.clientY }
+    : null;
 });
 
-renderer.domElement.addEventListener("pointerup",event => {
+renderer.domElement.addEventListener("pointercancel", () => {
+  tapStart = null;
+});
+
+renderer.domElement.addEventListener("pointerup", event => {
+  const start = tapStart;
+  tapStart = null;
+
+  if (!start || start.id !== event.pointerId) return;
+
   const distance = Math.hypot(
-    event.clientX-downX,
-    event.clientY-downY
+    event.clientX - start.x,
+    event.clientY - start.y
   );
 
   if (distance > 8) return;
