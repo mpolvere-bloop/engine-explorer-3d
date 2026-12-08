@@ -1111,6 +1111,11 @@ if (realisticMode) {
   clearSelection();
 }
 
+if (lessonControls.classList.contains("expanded")) {
+  toggleLessons.click();
+  toggleLessons.focus({ preventScroll: true });
+}
+
   cycleIndex = realisticMode ? 2 : 0;
   cycleStart = performance.now();
 
