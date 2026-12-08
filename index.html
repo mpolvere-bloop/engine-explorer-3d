@@ -202,6 +202,39 @@ button:active { background: #075b99; }
   display: flex;
 }
 
+/* COLLAPSIBLE COMPONENT INFORMATION */
+
+#info {
+  bottom: 70px;
+  min-height: 0;
+  padding: 10px;
+  cursor: pointer;
+}
+
+#partName {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+#partName::after {
+  content: "▼";
+  color: #55d6ff;
+  margin-left: 10px;
+}
+
+#partDescription {
+  display: none;
+}
+
+#info.expanded #partDescription {
+  display: block;
+}
+
+#info.expanded #partName::after {
+  content: "▲";
+}
+
 </style>
 
 <script type="importmap">
@@ -1355,6 +1388,14 @@ renderer.domElement.addEventListener("pointerup",event => {
     selectedObject.userData.removed ? "Return Part" : "Remove Part";
 });
 
+// COLLAPSIBLE COMPONENT INFORMATION
+
+const infoPanel = document.getElementById("info");
+
+infoPanel.onclick = () => {
+  infoPanel.classList.toggle("expanded");
+};
+
 // COLLAPSIBLE LEARNING MENU
 
 const toggleLessons =
@@ -1673,6 +1714,7 @@ function animate() {
           ? sparkMaterial
           : gold;
     });
+
     // REALISTIC CYLINDER EFFECTS
 
     fuelParticles.forEach((p, index) => {
