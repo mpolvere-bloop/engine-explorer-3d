@@ -1209,7 +1209,9 @@ document.getElementById("explode").onclick = () => {
     running = false;
     document.getElementById("run").textContent = "RUN ENGINE";
   }
-
+if (!exploded) {
+  stopLessonCycle();
+}
   exploded = !exploded;
 
   parts.forEach(updatePartPosition);
@@ -1232,7 +1234,9 @@ document.getElementById("removePart").onclick = () => {
       "Stop the engine and reassemble it before removing components.";
     return;
   }
-
+if (!selectedObject.userData.removed) {
+  stopLessonCycle();
+}
   selectedObject.userData.removed =
     !selectedObject.userData.removed;
 
