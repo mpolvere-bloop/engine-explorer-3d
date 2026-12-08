@@ -1107,6 +1107,10 @@ if (exploded || hasRemovedParts) {
   return;
 }
 
+if (realisticMode) {
+  clearSelection();
+}
+
   cycleIndex = realisticMode ? 2 : 0;
   cycleStart = performance.now();
 
