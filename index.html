@@ -1549,20 +1549,25 @@ const pistonStroke = document.getElementById("pistonStroke");
 
 function updatePistonReadout() {
   const index = pistons.findIndex(p => p.mesh === selectedObject);
-    const active = index >= 0 && realisticMode && cycleTimer !== null;
+  const active = index >= 0 && realisticMode && cycleTimer !== null;
 
-      pistonStroke.hidden = !active;
-        if (!active) return;
+  pistonStroke.hidden = !active;
+  if (!active) return;
 
-          const stage = (cycleIndex + cylinderOffsets[index]) % 4;
-            const label = "Current stroke: " + cycleStages[stage];
+  const stage = (cycleIndex + cylinderOffsets[index]) % 4;
+  const stroke = cycleStages[stage];
+  const direction = stage % 2 === 0 ? "down" : "up";
 
-              if (pistonStroke.textContent !== label) {
-                  pistonStroke.textContent = label;
-                    }
-                    }
-                    
-// ANIMATION CLOCK
+  // Each stroke lasts 2 seconds and covers 180 crankshaft degrees.
+  const progress = Math.min((performance.now() - cycleStart) / 2000, 1);
+  const degrees = Math.floor(progress * 18) * 10;
+  const label = `Cyl ${index + 1}: ${stroke} · moving ${direction} · ${degrees}° of 180°`;
+
+  if (pistonStroke.textContent !== label) {
+    pistonStroke.textContent = label;
+  }
+  
+}// ANIMATION CLOCK
 
 const clock = new THREE.Clock();
 
