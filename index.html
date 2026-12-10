@@ -1170,7 +1170,6 @@ document.getElementById("lessonDescription").textContent =
 
   updateCycleLesson();
 
-  cycleTimer = setInterval(() => {
   cycleTimer = function advanceLessonStroke() {
     const elapsed = lessonNow() - cycleStart;
     const completedStrokes = Math.floor(elapsed / 2000);
@@ -1649,7 +1648,7 @@ function animate() {
       p.mesh.position.y =
         p.homeY + Math.cos(angle) * 0.32;
 
-      const top = new THREE.Vector3(the
+      const top = new THREE.Vector3(
         p.x,
         p.mesh.position.y - 0.13,
         0
