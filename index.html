@@ -1938,13 +1938,32 @@ updatePistonReadout();
 
 animate();
 
-// RESIZE
+// SIZE THE ENGINE VIEW BETWEEN THE PANELS
 
-window.addEventListener("resize",() => {
-  camera.aspect = window.innerWidth/window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth,window.innerHeight);
-});
+function fitEngineView() {
+  const toggle = document.getElementById("toggleLessons");
+    const info = document.getElementById("info");
+      const gap = 8;
+
+        const top = Math.ceil(toggle.getBoundingClientRect().bottom) + gap;
+          const bottom = Math.floor(info.getBoundingClientRect().top) - gap;
+            const width = window.innerWidth;
+              const height = Math.max(1, bottom - top);
+
+                renderer.domElement.style.top = `${top}px`;
+                  renderer.domElement.style.bottom = "auto";
+                    renderer.setSize(width, height);
+
+                      camera.aspect = width / height;
+                        camera.updateProjectionMatrix();
+                        }
+
+                        fitEngineView();
+                        window.addEventListener("resize", fitEngineView);
+
+                        const panelObserver = new ResizeObserver(fitEngineView);
+                        panelObserver.observe(document.getElementById("toggleLessons"));
+                        panelObserver.observe(document.getElementById("info")); 
 
 </script>
 </body>
