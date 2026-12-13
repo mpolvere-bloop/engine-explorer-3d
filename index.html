@@ -2225,144 +2225,123 @@ const fullscreenButton =
                       resizeAndFrame();
                       };
 
-     // GUIDED DISASSEMBLY MODE
+// GUIDED DISASSEMBLY AND REASSEMBLY
 
-     const disassemblySequence = [
-       "Timing Chain",
-         "Intake Camshaft Sprocket",
-           "Exhaust Camshaft Sprocket",
-             "Crankshaft Sprocket",
-               "Intake Camshaft",
-                 "Exhaust Camshaft",
-                   "Cylinder Head"
-                   ];
+const disassemblySequence = [
+  "Timing Chain",
+  "Intake Camshaft Sprocket",
+  "Exhaust Camshaft Sprocket",
+  "Crankshaft Sprocket",
+  "Intake Camshaft",
+  "Exhaust Camshaft",
+  "Cylinder Head"
+];
 
-                   let disassemblyStep = 0;
-                   const reassemblySequence =
-                     [...disassemblySequence].reverse();
+const reassemblySequence =
+  [...disassemblySequence].reverse();
 
-                     let reassemblyStep = 0;
-                     let guidedReassemblyActive = false;
-                   let guidedDisassemblyActive = false;
-                   guidedDisassemblyActive = false;
-                   guidedReassemblyActive = true;
-                   reassemblyStep = 0;
+let disassemblyStep = 0;
+let reassemblyStep = 0;
 
-                   showReassemblyStep();
+let guidedDisassemblyActive = false;
+let guidedReassemblyActive = false;
 
-                   return;
+function showDisassemblyStep() {
+
+  clearSelection();
+
+  if (disassemblyStep >= disassemblySequence.length) {
+
+    guidedDisassemblyActive = false;
+    guidedReassemblyActive = true;
+    reassemblyStep = 0;
+
+    showReassemblyStep();
+
+    return;
+  }
+
+  showGuidedPart(
+    disassemblySequence[disassemblyStep],
+    disassemblyStep,
+    disassemblySequence.length,
+    false
+  );
+}
+
 function showReassemblyStep() {
 
   clearSelection();
-  
-    if (reassemblyStep >= reassemblySequence.length) {
-    
-        guidedReassemblyActive = false;
-        
-            document.getElementById("lessonTitle").textContent =
-                  "REASSEMBLY COMPLETE!";
-                  
-                      document.getElementById("lessonDescription").textContent =
-                            "All timing components have been reinstalled.";
-                            
-                                return;
-                                  }
 
-                                    const name = reassemblySequence[reassemblyStep];
+  if (reassemblyStep >= reassemblySequence.length) {
 
-                                      const part = parts.find(
-                                          p => p.userData.name === name
-                                            );
+    guidedReassemblyActive = false;
 
-                                              if (!part) return;
+    document.getElementById("lessonTitle").textContent =
+      "REASSEMBLY COMPLETE!";
 
-                                                selectedObject = part;
+    document.getElementById("lessonDescription").textContent =
+      "All timing components have been reinstalled.";
 
-                                                  highlightComponent(part);
+    return;
+  }
 
-                                                    document.getElementById("partName").textContent =
-                                                        name;
+  showGuidedPart(
+    reassemblySequence[reassemblyStep],
+    reassemblyStep,
+    reassemblySequence.length,
+    true
+  );
+}
 
-                                                          document.getElementById("partDescription").textContent =
-                                                              part.userData.description;
+function showGuidedPart(name, step, total, returning) {
 
-                                                                document.getElementById("lessonTitle").textContent =
-                                                                    "REASSEMBLY STEP " +
-                                                                        (reassemblyStep + 1) +
-                                                                            " OF " +
-                                                                                reassemblySequence.length;
+  const part = parts.find(
+    p => p.userData.name === name
+  );
 
-                                                                                  document.getElementById("lessonDescription").textContent =
-                                                                                      "Return the highlighted " + name + ".";
+  if (!part) return;
 
-                                                                                        document.getElementById("removePart").textContent =
-                                                                                            "Return Part";
+  selectedObject = part;
 
-                                                                                              infoPanel.classList.add("expanded");
-                                                                                              }
-                   function showDisassemblyStep() {
+  highlightComponent(part);
 
-                     clearSelection();
+  document.getElementById("partName").textContent =
+    name;
 
-                       if (disassemblyStep >= disassemblySequence.length) {
+  document.getElementById("partDescription").textContent =
+    part.userData.description;
 
-                           guidedDisassemblyActive = false;
+  document.getElementById("lessonTitle").textContent =
+    (returning ? "REASSEMBLY STEP " : "DISASSEMBLY STEP ") +
+    (step + 1) + " OF " + total;
 
-                               document.getElementById("lessonTitle").textContent =
-                                     "Disassembly Complete!";
+  document.getElementById("lessonDescription").textContent =
+    (returning ? "Return" : "Remove") +
+    " the highlighted " + name + ".";
 
-                                         document.getElementById("lessonDescription").textContent =
-                                               "You have completed the timing assembly lesson.";
+  document.getElementById("removePart").textContent =
+    returning ? "Return Part" : "Remove Part";
 
-                                                   return;
-                                                     }
+  infoPanel.classList.add("expanded");
+}
 
-                                                       const name = disassemblySequence[disassemblyStep];
+document.getElementById("guidedDisassembly").onclick = () => {
 
-                                                         const part = parts.find(
-                                                             p => p.userData.name === name
-                                                               );
+  document.getElementById("reset").click();
 
-                                                                 if (!part) return;
+  guidedDisassemblyActive = true;
+  guidedReassemblyActive = false;
 
-                                                                   selectedObject = part;
+  disassemblyStep = 0;
+  reassemblyStep = 0;
 
-                                                                     highlightComponent(part);
+  if (lessonControls.classList.contains("expanded")) {
+    toggleLessons.click();
+  }
 
-                                                                       document.getElementById("partName").textContent = name;
-
-                                                                         document.getElementById("partDescription").textContent =
-                                                                             part.userData.description;
-
-                                                                               document.getElementById("lessonTitle").textContent =
-                                                                                   "DISASSEMBLY STEP " +
-                                                                                       (disassemblyStep + 1) +
-                                                                                           " OF " +
-                                                                                               disassemblySequence.length;
-
-                                                                                                 document.getElementById("lessonDescription").textContent =
-                                                                                                     "Remove the highlighted " + name + ".";
-
-                                                                                                       document.getElementById("removePart").textContent =
-                                                                                                           "Remove Part";
-
-                                                                                                             infoPanel.classList.add("expanded");
-                                                                                                             }
-
-                                                                                                             document.getElementById("guidedDisassembly").onclick = () => {
-
-                                                                                                               document.getElementById("reset").click();
-
-                                                                                                                 guidedDisassemblyActive = true;
-
-                                                                                                                   disassemblyStep = 0;
-
-                                                                                                                     if (lessonControls.classList.contains("expanded")) {
-                                                                                                                         toggleLessons.click();
-                                                                                                                           }
-
-                                                                                                                             showDisassemblyStep();
-                                                                                                                             };
+  showDisassemblyStep();
+};
 
 </script>
 </body>
