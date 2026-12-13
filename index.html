@@ -1307,11 +1307,32 @@ const pointer = new THREE.Vector2();
 let selectedObject = null;
 let originalMaterial = null;
 
-function clearSelection() {
-  if (selectedObject && originalMaterial) {
-    selectedObject.material = originalMaterial;
-  }
+const highlightedMaterials = new Map();
 
+function highlightComponent(component) {
+  component.traverse(mesh => {
+      if (!mesh.isMesh) return;
+
+          highlightedMaterials.set(mesh, mesh.material);
+
+              mesh.material = mesh.material.clone();
+                  mesh.material.emissive.set(0x1685ff);
+                      mesh.material.emissiveIntensity = 0.8;
+                        });
+                        }
+
+                        function clearComponentHighlight() {
+                          highlightedMaterials.forEach((material, mesh) => {
+                              mesh.material.dispose();
+                                  mesh.material = material;
+                                    });
+
+                                      highlightedMaterials.clear();
+                                      }
+                                      
+function clearSelection() {
+  clearComponentHighlight();
+  
   selectedObject = null;
   originalMaterial = null;
 
@@ -1552,14 +1573,7 @@ renderer.domElement.addEventListener("pointerup", event => {
             return;
             }
 
-            if (selectedObject.isMesh) {
-              originalMaterial = selectedObject.material;
-
-                selectedObject.material = originalMaterial.clone();
-                  selectedObject.material.emissive.set(0x1555aa);
-                    selectedObject.material.emissiveIntensity = 0.6;
-                    }
-
+            highlightComponent(selectedObject);
 
   document.getElementById("partName").textContent =
     selectedObject.userData.name;
@@ -1626,6 +1640,7 @@ let xrayEnabled = false;
 const xrayMaterials = new Map();
 
 document.getElementById("xray").onclick = () => {
+  clearSelection();
 
   xrayEnabled = !xrayEnabled;
 
