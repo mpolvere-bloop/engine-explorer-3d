@@ -1938,33 +1938,98 @@ updatePistonReadout();
 
 animate();
 
-// SIZE THE ENGINE VIEW BETWEEN THE PANELS
+
+// AUTOMATIC ENGINE VIEW FRAMING
 
 function fitEngineView() {
   const toggle = document.getElementById("toggleLessons");
-    const info = document.getElementById("info");
-      const gap = 8;
+    const lessons = document.getElementById("lessonControls");
+      const info = document.getElementById("info");
 
-        const top = Math.ceil(toggle.getBoundingClientRect().bottom) + gap;
-          const bottom = Math.floor(info.getBoundingClientRect().top) - gap;
-            const width = window.innerWidth;
-              const height = Math.max(1, bottom - top);
+        const expanded = lessons.classList.contains("expanded");
+          const gap = 8;
 
-                renderer.domElement.style.top = `${top}px`;
-                  renderer.domElement.style.bottom = "auto";
-                    renderer.setSize(width, height);
+            const top = Math.ceil(
+                (expanded ? lessons : toggle).getBoundingClientRect().bottom
+                  ) + gap;
 
-                      camera.aspect = width / height;
-                        camera.updateProjectionMatrix();
-                        }
+                    const bottom = Math.floor(
+                        info.getBoundingClientRect().top
+                          ) - gap;
 
-                        fitEngineView();
-                        window.addEventListener("resize", fitEngineView);
+                            const width = window.innerWidth;
+                              const height = Math.max(1, bottom - top);
 
-                        const panelObserver = new ResizeObserver(fitEngineView);
-                        panelObserver.observe(document.getElementById("toggleLessons"));
-                        panelObserver.observe(document.getElementById("info")); 
+                                renderer.domElement.style.top = `${top}px`;
+                                  renderer.domElement.style.bottom = "auto";
 
+                                    renderer.setSize(width, height);
+
+                                      camera.aspect = width / height;
+                                        camera.updateProjectionMatrix();
+
+                                          controls.update();
+                                          }
+
+                                          function frameEngine() {
+                                            engine.updateWorldMatrix(true, true);
+
+                                              const bounds = new THREE.Box3().setFromObject(engine);
+                                                const sphere = bounds.getBoundingSphere(
+                                                    new THREE.Sphere()
+                                                      );
+
+                                                        const verticalFov = THREE.MathUtils.degToRad(camera.fov);
+
+                                                          const horizontalFov = 2 * Math.atan(
+                                                              Math.tan(verticalFov / 2) * camera.aspect
+                                                                );
+
+                                                                  const limitingFov = Math.min(verticalFov, horizontalFov);
+
+                                                                    const distance =
+                                                                        sphere.radius * 1.12 / Math.sin(limitingFov / 2);
+
+                                                                          const direction = new THREE.Vector3(7, 4, 9).normalize();
+
+                                                                            controls.maxDistance = Math.max(18, distance * 2);
+
+                                                                              controls.target.copy(sphere.center);
+
+                                                                                camera.position.copy(sphere.center)
+                                                                                    .addScaledVector(direction, distance);
+
+                                                                                      controls.update();
+                                                                                      }
+
+                                                                                      let frameRequest = 0;
+
+                                                                                      function resizeAndFrame() {
+                                                                                        cancelAnimationFrame(frameRequest);
+
+                                                                                          frameRequest = requestAnimationFrame(() => {
+                                                                                              fitEngineView();
+                                                                                                  frameEngine();
+                                                                                                    });
+                                                                                                    }
+
+                                                                                                    window.addEventListener("resize", resizeAndFrame);
+
+                                                                                                    const panelObserver = new ResizeObserver(resizeAndFrame);
+
+                                                                                                    ["lessonPanel", "toggleLessons", "lessonControls", "info"]
+                                                                                                      .forEach(id => {
+                                                                                                          panelObserver.observe(document.getElementById(id));
+                                                                                                            });
+
+                                                                                                            document.getElementById("explode")
+                                                                                                              .addEventListener("click", resizeAndFrame);
+
+                                                                                                              document.getElementById("reset")
+                                                                                                                .addEventListener("click", resizeAndFrame);
+
+                                                                                                                resizeAndFrame();
+                                                                                                                
 </script>
 </body>
 </html>
