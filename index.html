@@ -990,6 +990,16 @@ for (let i = 0; i < linkCount; i++) {
   chainLinks.push(link);
 }
 
+
+// INTERACTIVE TIMING CHAIN
+
+registerPart(
+  timingChain,
+    "Timing Chain",
+      "Synchronizes the crankshaft and camshafts to maintain correct valve timing.",
+        1.0
+        );
+
 // FLOOR GRID
 
 const grid = new THREE.GridHelper(20,20,0x34506a,0x243443);
@@ -1480,7 +1490,7 @@ renderer.domElement.addEventListener("pointerup", event => {
 
   raycaster.setFromCamera(pointer,camera);
 
-  const hits = raycaster.intersectObjects(parts,false);
+  const hits = raycaster.intersectObjects(parts,true);
 
   if (!hits.length) return;
 
@@ -1490,12 +1500,28 @@ renderer.domElement.addEventListener("pointerup", event => {
   ? hits.find(hit => !xrayMaterials.has(hit.object)) ?? hits[0]
   : hits[0];
 
-selectedObject = hit.object;
-  originalMaterial = selectedObject.material;
+  selectedObject = hit.object;
 
-  selectedObject.material = originalMaterial.clone();
-  selectedObject.material.emissive.set(0x1555aa);
-  selectedObject.material.emissiveIntensity = 0.6;
+  while (
+    selectedObject.parent &&
+      !parts.includes(selectedObject)
+      ) {
+        selectedObject = selectedObject.parent;
+        }
+
+        if (!parts.includes(selectedObject)) {
+          selectedObject = null;
+            return;
+            }
+
+            if (selectedObject.isMesh) {
+              originalMaterial = selectedObject.material;
+
+                selectedObject.material = originalMaterial.clone();
+                  selectedObject.material.emissive.set(0x1555aa);
+                    selectedObject.material.emissiveIntensity = 0.6;
+                    }
+
 
   document.getElementById("partName").textContent =
     selectedObject.userData.name;
