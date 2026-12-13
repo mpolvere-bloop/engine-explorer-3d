@@ -1413,6 +1413,19 @@ if (guidedDisassemblyActive) {
   updatePartPosition(selectedObject);
 
   const removed = selectedObject.userData.removed;
+  if (
+    guidedReassemblyActive &&
+      !removed &&
+        selectedObject.userData.name ===
+            reassemblySequence[reassemblyStep]
+            ) {
+
+              reassemblyStep++;
+
+                showReassemblyStep();
+
+                  return;
+                  }
   if (guidedDisassemblyActive && removed) {
   
     const expectedPart =
@@ -1501,6 +1514,11 @@ document.getElementById("reset").onclick = () => {
   running = false;
   exploded = false;
   engineAngle = 0;
+  guidedDisassemblyActive = false;
+  guidedReassemblyActive = false;
+
+  disassemblyStep = 0;
+  reassemblyStep = 0;
 
 realisticMode = false;
 cycleIndex = 0;
@@ -2220,8 +2238,68 @@ const fullscreenButton =
                    ];
 
                    let disassemblyStep = 0;
-                   let guidedDisassemblyActive = false;
+                   const reassemblySequence =
+                     [...disassemblySequence].reverse();
 
+                     let reassemblyStep = 0;
+                     let guidedReassemblyActive = false;
+                   let guidedDisassemblyActive = false;
+                   guidedDisassemblyActive = false;
+                   guidedReassemblyActive = true;
+                   reassemblyStep = 0;
+
+                   showReassemblyStep();
+
+                   return;
+function showReassemblyStep() {
+
+  clearSelection();
+  
+    if (reassemblyStep >= reassemblySequence.length) {
+    
+        guidedReassemblyActive = false;
+        
+            document.getElementById("lessonTitle").textContent =
+                  "REASSEMBLY COMPLETE!";
+                  
+                      document.getElementById("lessonDescription").textContent =
+                            "All timing components have been reinstalled.";
+                            
+                                return;
+                                  }
+
+                                    const name = reassemblySequence[reassemblyStep];
+
+                                      const part = parts.find(
+                                          p => p.userData.name === name
+                                            );
+
+                                              if (!part) return;
+
+                                                selectedObject = part;
+
+                                                  highlightComponent(part);
+
+                                                    document.getElementById("partName").textContent =
+                                                        name;
+
+                                                          document.getElementById("partDescription").textContent =
+                                                              part.userData.description;
+
+                                                                document.getElementById("lessonTitle").textContent =
+                                                                    "REASSEMBLY STEP " +
+                                                                        (reassemblyStep + 1) +
+                                                                            " OF " +
+                                                                                reassemblySequence.length;
+
+                                                                                  document.getElementById("lessonDescription").textContent =
+                                                                                      "Return the highlighted " + name + ".";
+
+                                                                                        document.getElementById("removePart").textContent =
+                                                                                            "Return Part";
+
+                                                                                              infoPanel.classList.add("expanded");
+                                                                                              }
                    function showDisassemblyStep() {
 
                      clearSelection();
