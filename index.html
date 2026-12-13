@@ -1393,12 +1393,40 @@ document.getElementById("removePart").onclick = () => {
 if (!selectedObject.userData.removed) {
   stopLessonCycle();
 }
+if (guidedDisassemblyActive) {
+
+  const expectedPart =
+      disassemblySequence[disassemblyStep];
+      
+        if (
+            selectedObject.userData.name !== expectedPart
+              ) {
+              
+                  showDisassemblyStep();
+                  
+                      return;
+                        }
+                        }
   selectedObject.userData.removed =
     !selectedObject.userData.removed;
 
   updatePartPosition(selectedObject);
 
   const removed = selectedObject.userData.removed;
+  if (guidedDisassemblyActive && removed) {
+  
+    const expectedPart =
+        disassemblySequence[disassemblyStep];
+        
+          if (selectedObject.userData.name === expectedPart) {
+          
+              disassemblyStep++;
+              
+                  showDisassemblyStep();
+                  
+                      return;
+                        }
+                        }
 
   document.getElementById("removePart").textContent =
     removed ? "Return Part" : "Remove Part";
