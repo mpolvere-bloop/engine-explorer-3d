@@ -2178,7 +2178,85 @@ const fullscreenButton =
                       resizeAndFrame();
                       };
 
-                      
+     // GUIDED DISASSEMBLY MODE
+
+     const disassemblySequence = [
+       "Timing Chain",
+         "Intake Camshaft Sprocket",
+           "Exhaust Camshaft Sprocket",
+             "Crankshaft Sprocket",
+               "Intake Camshaft",
+                 "Exhaust Camshaft",
+                   "Cylinder Head"
+                   ];
+
+                   let disassemblyStep = 0;
+                   let guidedDisassemblyActive = false;
+
+                   function showDisassemblyStep() {
+
+                     clearSelection();
+
+                       if (disassemblyStep >= disassemblySequence.length) {
+
+                           guidedDisassemblyActive = false;
+
+                               document.getElementById("lessonTitle").textContent =
+                                     "Disassembly Complete!";
+
+                                         document.getElementById("lessonDescription").textContent =
+                                               "You have completed the timing assembly lesson.";
+
+                                                   return;
+                                                     }
+
+                                                       const name = disassemblySequence[disassemblyStep];
+
+                                                         const part = parts.find(
+                                                             p => p.userData.name === name
+                                                               );
+
+                                                                 if (!part) return;
+
+                                                                   selectedObject = part;
+
+                                                                     highlightComponent(part);
+
+                                                                       document.getElementById("partName").textContent = name;
+
+                                                                         document.getElementById("partDescription").textContent =
+                                                                             part.userData.description;
+
+                                                                               document.getElementById("lessonTitle").textContent =
+                                                                                   "DISASSEMBLY STEP " +
+                                                                                       (disassemblyStep + 1) +
+                                                                                           " OF " +
+                                                                                               disassemblySequence.length;
+
+                                                                                                 document.getElementById("lessonDescription").textContent =
+                                                                                                     "Remove the highlighted " + name + ".";
+
+                                                                                                       document.getElementById("removePart").textContent =
+                                                                                                           "Remove Part";
+
+                                                                                                             infoPanel.classList.add("expanded");
+                                                                                                             }
+
+                                                                                                             document.getElementById("guidedDisassembly").onclick = () => {
+
+                                                                                                               document.getElementById("reset").click();
+
+                                                                                                                 guidedDisassemblyActive = true;
+
+                                                                                                                   disassemblyStep = 0;
+
+                                                                                                                     if (lessonControls.classList.contains("expanded")) {
+                                                                                                                         toggleLessons.click();
+                                                                                                                           }
+
+                                                                                                                             showDisassemblyStep();
+                                                                                                                             };
+
 </script>
 </body>
 </html>
