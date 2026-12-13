@@ -891,25 +891,39 @@ function createSprocket(radius, teeth) {
   return group;
 }
 
-// CAMSHAFT SPROCKETS
 
-camshafts.forEach((cam) => {
+// INTERACTIVE CAMSHAFT SPROCKETS
+
+const camSprockets = [];
+
+camshafts.forEach((cam, i) => {
 
   const sprocket = createSprocket(0.34, 32);
 
-  sprocket.position.x = 1.95;
+    sprocket.position.x = 1.95;
 
-  cam.add(sprocket);
-});
+      cam.add(sprocket);
 
-// CRANKSHAFT SPROCKET
+        registerPart(
+            sprocket,
+                i === 0
+                      ? "Intake Camshaft Sprocket"
+                            : "Exhaust Camshaft Sprocket",
+                                "Transfers rotation from the timing chain to the camshaft.",
+                                    0
+                                      );
 
-const crankSprocket = createSprocket(0.17, 16);
+                                        camSprockets.push(sprocket);
+                                        });
 
-crankSprocket.position.set(1.95, -0.55, 0);
+                                        // INTERACTIVE CRANKSHAFT SPROCKET
 
-crankGroup.add(crankSprocket);
+                                        const crankSprocket = createSprocket(0.17, 16);
 
+                                        crankSprocket.position.set(1.95, -0.55, 0);
+
+                                        crankGroup.add(crankSprocket);
+                                    
 // CORRECT CRANKSHAFT ROTATION PIVOT
 
 crankGroup.children.forEach((part) => {
@@ -1015,7 +1029,15 @@ registerPart(
                       "Controls the opening and closing of the exhaust valves during the engine cycle.",
                         5.5
                         );
-                        
+
+
+registerPart(
+  crankSprocket,
+    "Crankshaft Sprocket",
+      "Drives the timing chain using rotation from the crankshaft.",
+        0
+        );
+                    
 // FLOOR GRID
 
 const grid = new THREE.GridHelper(20,20,0x34506a,0x243443);
