@@ -1349,9 +1349,37 @@ function clearSelection() {
 
 // UPDATE PART POSITIONS
 
+
 function updatePartPosition(part) {
   const home = part.userData.originalPosition;
   const removed = part.userData.removed;
+
+  const storagePositions = {
+    "Timing Chain": [3.55, -0.7, -3],
+    "Intake Camshaft Sprocket": [4, 0, -1.5],
+    "Exhaust Camshaft Sprocket": [5, 0, -1.5],
+    "Crankshaft Sprocket": [6, 0, -1.5],
+    "Intake Camshaft": [5.5, 0, 0],
+    "Exhaust Camshaft": [5.5, 0, 1],
+    "Cylinder Head": [5.5, 0, 3]
+  };
+
+  const slot = storagePositions[part.userData.name];
+
+  if (removed && slot) {
+    if (!part.userData.originalParent) {
+      part.userData.originalParent = part.parent;
+    }
+
+    engine.add(part);
+    part.position.set(...slot);
+    return;
+  }
+
+  if (part.userData.originalParent) {
+    part.userData.originalParent.add(part);
+    delete part.userData.originalParent;
+  }
 
   part.position.x = home.x + (removed ? 4 : 0);
   part.position.y = exploded ? part.userData.explodedY : home.y;
