@@ -1407,6 +1407,22 @@ if (guidedDisassemblyActive) {
                       return;
                         }
                         }
+  
+  // ENFORCE GUIDED REASSEMBLY ORDER
+  if (guidedReassemblyActive) {
+    const expectedPart =
+        reassemblySequence[reassemblyStep];
+
+          if (
+              selectedObject.userData.name !== expectedPart ||
+                  !selectedObject.userData.removed
+                    ) {
+                        showReassemblyStep();
+                            return;
+                              }
+                              }
+
+                              
   selectedObject.userData.removed =
     !selectedObject.userData.removed;
 
