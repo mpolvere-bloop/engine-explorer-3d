@@ -1614,6 +1614,18 @@ renderer.domElement.addEventListener("pointerup", event => {
 
   const hits = raycaster.intersectObjects(parts,true);
 
+// KEEP GUIDED COMPONENT SELECTED
+if (guidedDisassemblyActive) {
+  showDisassemblyStep();
+  return;
+}
+
+if (guidedReassemblyActive) {
+  showReassemblyStep();
+  return;
+}
+
+  
   if (!hits.length) return;
 
   clearSelection();
