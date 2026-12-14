@@ -1560,6 +1560,7 @@ document.getElementById("reset").onclick = () => {
   engineAngle = 0;
   guidedDisassemblyActive = false;
   guidedReassemblyActive = false;
+  updateGuidedControls();
 
   disassemblyStep = 0;
   reassemblyStep = 0;
@@ -2302,6 +2303,42 @@ let reassemblyStep = 0;
 let guidedDisassemblyActive = false;
 let guidedReassemblyActive = false;
 
+// SMART GUIDED CONTROL LOCK
+function updateGuidedControls() {
+  const active =
+    guidedDisassemblyActive ||
+    guidedReassemblyActive;
+
+  const lockedControls = [
+    "run",
+    "stop",
+    "explode",
+    "toggleLessons",
+    "fullscreen",
+    "intake",
+    "compression",
+    "power",
+    "exhaust",
+    "playCycle",
+    "stopCycle",
+    "cycleSpeed",
+    "realistic",
+    "xray",
+    "guidedDisassembly",
+    "rpmSlider"
+  ];
+
+  lockedControls.forEach(id => {
+    const control = document.getElementById(id);
+
+    if (control) {
+      control.disabled = active;
+      control.style.opacity = active ? "0.35" : "";
+    }
+  });
+}
+
+  
 function showDisassemblyStep() {
 
   clearSelection();
@@ -2332,6 +2369,7 @@ function showReassemblyStep() {
   if (reassemblyStep >= reassemblySequence.length) {
 
     guidedReassemblyActive = false;
+    updateGuidedControls();
 
     document.getElementById("lessonTitle").textContent =
       "REASSEMBLY COMPLETE!";
@@ -2395,7 +2433,7 @@ document.getElementById("guidedDisassembly").onclick = () => {
   if (lessonControls.classList.contains("expanded")) {
     toggleLessons.click();
   }
-
+  updateGuidedControls();
   showDisassemblyStep();
 };
 
