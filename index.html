@@ -1839,6 +1839,10 @@ const rpmValue = document.getElementById("rpmValue");
 
 function updateEngineSpeed() {
   const rpm = Number(rpmSlider.value);
+    const minRpm = Number(rpmSlider.min);
+  const maxRpm = Number(rpmSlider.max);
+  const travel = (rpm - minRpm) / (maxRpm - minRpm);
+  throttlePivot.rotation.y = THREE.MathUtils.degToRad(8 + 77 * travel);
   rpmValue.textContent = rpm.toLocaleString();
   engineSpeed = (rpm / 900) * 3;
 }
