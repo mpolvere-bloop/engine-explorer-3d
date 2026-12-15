@@ -315,7 +315,7 @@ button:active { background: #075b99; }
   <p id="lessonDescription">
     Learn how a four-stroke petrol engine works.
   </p>
-<p style="margin: 6px 0 0; font-size: 12px;">
+<p id="strokeNote" style="margin: 6px 0 0; font-size: 12px;">
   180° per stroke · 720° per cycle
 </p>
  
@@ -2309,6 +2309,7 @@ function updateGuidedControls() {
     guidedDisassemblyActive ||
     guidedReassemblyActive;
   const heading = document.querySelector("#lessonPanel h2");
+  document.getElementById("strokeNote").hidden = active;
 
   if (guidedDisassemblyActive) {
     heading.textContent = "GUIDED DISASSEMBLY";
