@@ -424,6 +424,20 @@ const red = new THREE.MeshStandardMaterial({
 const gold = new THREE.MeshStandardMaterial({
   color: 0xd5a33b, metalness: 0.6, roughness: 0.35
 });
+  
+  // Workshop lighting and engine finishes
+metal.color.setHex(0xb9c5ce);
+metal.metalness = 0.48;
+metal.roughness = 0.36;
+
+darkMetal.color.setHex(0x51606b);
+darkMetal.metalness = 0.32;
+darkMetal.roughness = 0.72;
+
+// Light the opposite side so the engine shape stays clear as you rotate.
+const workshopFill = new THREE.DirectionalLight(0xd9eaff, 1.2);
+workshopFill.position.set(-5, 4, -6);
+scene.add(workshopFill);
 
 // ENGINE GROUP
 
