@@ -870,7 +870,16 @@ function createSprocket(radius, teeth) {
   for (let i = 0; i < teeth; i++) {
 
     const angle = i * Math.PI * 2 / teeth;
+    
+  // Paint a timing mark on the outer face, pointing toward one tooth.
+  const timingMark = new THREE.Mesh(
+    new THREE.BoxGeometry(0.012, radius * 0.45, radius * 0.14),
+    new THREE.MeshStandardMaterial({ color: 0xffd43b })
+  );
 
+  timingMark.position.set(0.065, radius * 0.65, 0);
+  group.add(timingMark);
+    
     const tooth = new THREE.Mesh(
       new THREE.BoxGeometry(
         0.12, 0.08, 0.07
