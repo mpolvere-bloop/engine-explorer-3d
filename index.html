@@ -535,7 +535,43 @@ makeBox(
   4
 );
 
+// INTAKE MANIFOLD — one shared air chamber and four curved runners
+const cylinderHead = parts.find(part => part.userData.name === "Cylinder Head");
+const intakeManifold = new THREE.Group();
+cylinderHead.add(intakeManifold);
 
+const intakePlastic = new THREE.MeshStandardMaterial({
+  color: 0x34404a,
+  metalness: 0.05,
+  roughness: 0.72
+});
+
+// The chamber runs along the intake side of the cylinder head.
+const plenum = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.24, 0.24, 3.35, 24),
+  intakePlastic
+);
+plenum.rotation.z = Math.PI / 2;
+plenum.position.set(0, -0.32, -1.88);
+intakeManifold.add(plenum);
+
+// Each runner curves from the chamber into the side of the head.
+for (const piston of pistons) {
+  const x = piston.x;
+  const path = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(x, -0.18, -1.88),
+    new THREE.Vector3(x,  0.08, -1.76),
+    new THREE.Vector3(x,  0.12, -1.46),
+    new THREE.Vector3(x,  0.02, -1.10)
+  ]);
+
+  const runner = new THREE.Mesh(
+    new THREE.TubeGeometry(path, 12, 0.105, 8, false),
+    intakePlastic
+  );
+  intakeManifold.add(runner);
+}
+  
 // VALVES AND SPARK PLUGS
 
 const valves = [];
