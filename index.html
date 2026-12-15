@@ -2215,7 +2215,26 @@ function fitEngineView() {
 
                                           controls.update();
                                           }
+  let timingViewActive = false;
+const timingViewButton = document.getElementById("timingView");
 
+timingViewButton.onclick = () => {
+  timingViewActive = !timingViewActive;
+  timingViewButton.textContent = timingViewActive
+    ? "Angled View"
+    : "Timing View";
+
+  if (lessonControls.classList.contains("expanded")) {
+    toggleLessons.click();
+  }
+
+  resizeAndFrame();
+};
+
+document.getElementById("reset").addEventListener("click", () => {
+  timingViewActive = false;
+  timingViewButton.textContent = "Timing View";
+});
                                           function frameEngine() {
                                             engine.updateWorldMatrix(true, true);
 
@@ -2235,7 +2254,9 @@ function fitEngineView() {
                                                                     const distance =
                                                                         sphere.radius * 1.12 / Math.sin(limitingFov / 2);
 
-                                                                          const direction = new THREE.Vector3(7, 4, 9).normalize();
+                                                                          const direction = timingViewActive
+  ? new THREE.Vector3(1, 0, 0)
+  : new THREE.Vector3(7, 4, 9).normalize();
 
                                                                             controls.maxDistance = Math.max(18, distance * 2);
 
