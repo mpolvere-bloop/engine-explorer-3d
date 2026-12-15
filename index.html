@@ -2423,6 +2423,9 @@ function showGuidedPart(name, step, total, returning) {
 document.getElementById("guidedDisassembly").onclick = () => {
 
   document.getElementById("reset").click();
+    if (xrayEnabled) {
+    document.getElementById("xray").click();
+    }
 
   guidedDisassemblyActive = true;
   guidedReassemblyActive = false;
