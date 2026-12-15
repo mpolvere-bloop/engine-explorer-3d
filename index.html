@@ -2415,7 +2415,7 @@ function showGuidedPart(name, step, total, returning) {
     " the highlighted " + name + ".";
 
   document.getElementById("removePart").textContent =
-    returning ? "Return Part" : "Remove Part";
+    returning ? `Return ${name}` : `Remove ${name}`;
 
   infoPanel.classList.add("expanded");
 }
