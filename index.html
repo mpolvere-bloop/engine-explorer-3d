@@ -2308,7 +2308,16 @@ function updateGuidedControls() {
   const active =
     guidedDisassemblyActive ||
     guidedReassemblyActive;
+  const heading = document.querySelector("#lessonPanel h2");
 
+  if (guidedDisassemblyActive) {
+    heading.textContent = "GUIDED DISASSEMBLY";
+  } else if (guidedReassemblyActive) {
+    heading.textContent = "GUIDED REASSEMBLY";
+  } else {
+    heading.textContent = "FOUR-STROKE ENGINE LESSON";
+  }
+  
   const lockedControls = [
     "run",
     "stop",
@@ -2347,6 +2356,7 @@ function showDisassemblyStep() {
 
     guidedDisassemblyActive = false;
     guidedReassemblyActive = true;
+    updateGuidedControls();
     reassemblyStep = 0;
 
     showReassemblyStep();
