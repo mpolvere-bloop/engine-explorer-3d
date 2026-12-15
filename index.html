@@ -604,6 +604,67 @@ const throttleShaft = new THREE.Mesh(
   darkMetal
 );
 throttlePivot.add(throttleShaft);
+  // AIR FILTER BOX AND INTAKE HOSE
+{
+  const rubber = new THREE.MeshStandardMaterial({
+    color: 0x252a30,
+    roughness: 0.9
+  });
+
+  // Coordinates are relative to the throttle body.
+  // The metal housing ends at x = 0.48.
+  const hosePath = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.46, 0, 0),
+    new THREE.Vector3(0.74, 0, 0),
+    new THREE.Vector3(1.00, 0, -0.12),
+    new THREE.Vector3(1.12, 0, -0.38),
+    new THREE.Vector3(1.12, 0, -0.68)
+  ]);
+
+  const hose = new THREE.Mesh(
+    new THREE.TubeGeometry(hosePath, 24, 0.245, 20, false),
+    rubber
+  );
+  throttleBody.add(hose);
+
+  // Turn each ring so it wraps around the bend in the hose.
+  const ringAxis = new THREE.Vector3(0, 0, 1);
+  const ribShape = new THREE.TorusGeometry(0.245, 0.018, 6, 20);
+  const clampShape = new THREE.CylinderGeometry(
+    0.256, 0.256, 0.075, 24, 1, true
+  );
+  clampShape.rotateX(Math.PI / 2);
+
+  function addHoseRing(position, geometry, material) {
+    const ring = new THREE.Mesh(geometry, material);
+    ring.position.copy(hosePath.getPointAt(position));
+    ring.quaternion.setFromUnitVectors(
+      ringAxis, hosePath.getTangentAt(position)
+    );
+    throttleBody.add(ring);
+  }
+
+  for (let i = 1; i <= 9; i++) {
+    addHoseRing(i / 10, ribShape, rubber);
+  }
+  addHoseRing(0.04, clampShape, metal);
+  addHoseRing(0.96, clampShape, metal);
+
+  // The front face of the box meets the far end of the hose.
+  const airBox = new THREE.Mesh(
+    new THREE.BoxGeometry(1.05, 0.68, 0.84),
+    intakePlastic
+  );
+  airBox.position.set(1.12, 0, -1.10);
+  throttleBody.add(airBox);
+
+  const airBoxLid = new THREE.Mesh(
+    new THREE.BoxGeometry(1.12, 0.10, 0.90),
+    rubber
+  );
+  airBoxLid.position.y = 0.36;
+  airBox.add(airBoxLid);
+}
 
 // Each runner curves from the chamber into the side of the head.
 for (const piston of pistons) {
