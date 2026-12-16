@@ -2446,7 +2446,7 @@ document.getElementById("reset").addEventListener("click", () => {
 
                                                                                                     window.addEventListener("resize", resizeAndFrame);
 
-                                                                                                    const panelObserver = new ResizeObserver(resizeAndFrame);
+                                                                                                    const panelObserver = new ResizeObserver(fitEngineView);
 
                                                                                                     ["lessonPanel", "toggleLessons", "lessonControls", "info"]
                                                                                                       .forEach(id => {
