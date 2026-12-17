@@ -875,6 +875,62 @@ makeTubePart([[1.03,0.28,1.95],[1.35,0.40,2.05],[1.72,0.40,2.25],[2.05,0.30,2.35
 makeCylinder(0.65,-0.10,2.15,0.075,0.30,gold,"Oxygen Sensor 1","Measures oxygen in the exhaust before the catalytic converter to help control the air-fuel mixture.",3.6);
 makeCylinder(1.75,0.35,2.25,0.075,0.30,gold,"Oxygen Sensor 2","Monitors exhaust after the catalyst to help check catalytic-converter performance.",3.9);
 
+// 6) VALVE TRAIN AND ACCESSORY DRIVE — individually selectable components
+const camMetal = new THREE.MeshStandardMaterial({color:0x8796a3, metalness:0.82, roughness:0.28});
+const beltMaterial = new THREE.MeshStandardMaterial({color:0x171b20, roughness:0.95});
+const pulleyGold = new THREE.MeshStandardMaterial({color:0xc18b32, metalness:0.72, roughness:0.3});
+
+// Two overhead camshafts. Their lobes are separate catalog parts for inspection.
+for (const [camName, z, offset] of [["Intake Camshaft",0.48,0],["Exhaust Camshaft",-0.38,0.16]]) {
+  const shaft = makeCylinder(0,2.22,z,0.075,3.05,camMetal,camName,
+    "Rotates with the engine and uses its cam lobes to open the intake and exhaust valves at the correct time.",3.8);
+  shaft.rotation.z = Math.PI / 2;
+  for (let i=0;i<4;i++) {
+    const lobe = makeCylinder(-1.12+i*0.75,2.22,z+offset,0.12,0.18,pulleyGold,
+      `${camName} Lobe ${i+1}`,
+      "An offset cam surface that presses a valve mechanism to open a valve as the camshaft turns.",4.1);
+    lobe.rotation.z = Math.PI / 2;
+  }
+}
+
+// Timing drive at the right end of the engine.
+const intakeSprocket = makeCylinder(2.02,2.22,0.48,0.28,0.12,pulleyGold,
+  "Intake Camshaft Sprocket","Transfers timing-chain rotation to the intake camshaft.",4.4);
+intakeSprocket.rotation.x = Math.PI/2;
+const exhaustSprocket = makeCylinder(2.02,2.22,-0.38,0.28,0.12,pulleyGold,
+  "Exhaust Camshaft Sprocket","Keeps the exhaust camshaft synchronized with the crankshaft and intake camshaft.",4.4);
+exhaustSprocket.rotation.x = Math.PI/2;
+const crankSprocket = makeCylinder(2.02,-0.62,0.05,0.22,0.14,pulleyGold,
+  "Crankshaft Timing Sprocket","Drives the timing chain from the crankshaft.",-2.8);
+crankSprocket.rotation.x = Math.PI/2;
+makeTubePart([[2.02,-0.62,0.05],[2.18,-0.20,0.05],[2.18,1.55,0.05],[2.02,2.22,0.05],[1.82,1.55,0.05],[1.82,-0.20,0.05],[2.02,-0.62,0.05]],
+  0.035,beltMaterial,"Timing Chain","A linked chain that synchronizes crankshaft rotation with both camshafts so the valves open at the correct time.",4.8);
+
+// Accessory pulleys and serpentine belt on the front accessory side.
+const crankPulley = makeCylinder(2.18,-0.70,1.18,0.34,0.16,camMetal,
+  "Crankshaft Pulley","Uses crankshaft rotation to drive the alternator, water pump and other belt-driven accessories.",-2.8);
+crankPulley.rotation.x = Math.PI/2;
+const tensioner = makeCylinder(2.18,0.25,1.28,0.19,0.12,pulleyGold,
+  "Belt Tensioner Pulley","Maintains correct tension in the serpentine belt to prevent slipping.",3.0);
+tensioner.rotation.x = Math.PI/2;
+const idler = makeCylinder(1.72,0.78,1.28,0.16,0.12,camMetal,
+  "Idler Pulley","Guides the serpentine belt along its route around the engine accessories.",3.2);
+idler.rotation.x = Math.PI/2;
+makeTubePart([[2.18,-0.70,1.30],[2.48,-0.40,1.30],[2.50,0.25,1.30],[2.18,0.48,1.30],[1.72,0.78,1.30],[1.58,0.25,1.30],[1.72,-0.45,1.30],[2.18,-0.70,1.30]],
+  0.045,beltMaterial,"Serpentine Belt","A continuous ribbed belt that transfers crankshaft power to the engine accessories.",3.6);
+
+// Small service and mounting components.
+makeCylinder(1.42,1.92,1.28,0.13,0.12,gold,"Oil Filler Cap",
+  "Seals the oil-fill opening used when adding engine oil.",3.5);
+makeTubePart([[-1.48,1.20,1.30],[-1.58,1.42,1.42],[-1.58,1.72,1.42]],0.035,camMetal,
+  "Engine Oil Dipstick Tube","Guides the dipstick into the crankcase so the engine oil level can be checked.",3.4);
+makeCylinder(-1.58,1.76,1.42,0.065,0.12,gold,"Oil Dipstick Handle",
+  "The handle used to remove the dipstick for checking engine oil level.",3.7);
+makeBox(-1.35,-0.82,1.28,0.48,0.22,0.42,metal,"Left Engine Mount Bracket",
+  "Attaches the engine mount to the engine block and helps support the engine in the vehicle.",-2.6);
+makeBox(1.35,-0.82,1.28,0.48,0.22,0.42,metal,"Right Engine Mount Bracket",
+  "Attaches the opposite engine mount to the engine block and helps control engine movement.",-2.6);
+
 // AIR AND FUEL PARTICLES
 
 const fuelParticles = [];
@@ -2020,7 +2076,9 @@ const catalogGroups = [
   ["Cooling System", /Water Pump|Thermostat|Coolant Hose/],
   ["Fuel System", /Fuel Rail|Fuel Injector|Injector Connector|Fuel Supply|Fuel Pressure/],
   ["Electrical & Ignition", /Alternator|Starter|Ignition Coil|Temperature Sensor|Pressure Sensor/],
-  ["Exhaust System", /Exhaust Runner|Exhaust Collector|Exhaust Outlet|Oxygen Sensor/]
+  ["Exhaust System", /Exhaust Runner|Exhaust Collector|Exhaust Outlet|Oxygen Sensor/],
+  ["Valve Train & Timing", /Camshaft|Camshaft Lobe|Sprocket|Timing Chain|Crankshaft Timing/],
+  ["Accessory Drive & Service Parts", /Crankshaft Pulley|Tensioner|Idler Pulley|Serpentine Belt|Oil Filler|Dipstick|Engine Mount/]
 ];
 function refreshPartsCatalog() {
   const query = (partsSearch?.value || "").trim().toLowerCase();
