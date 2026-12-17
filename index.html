@@ -281,6 +281,46 @@ button:active { background: #075b99; }
 .partsItem.active { background: #0877b9; outline: 1px solid #7dd3fc; }
 @media (max-height: 650px) { #partsDrawer { max-height: 24vh; } }
 
+/* EXPLODED VIEW LABELS */
+#explodedLabels {
+  position: fixed; inset: 0; z-index: 30;
+  display: none; pointer-events: none; overflow: hidden;
+  font-family: Arial, sans-serif;
+}
+body.engineExplodedMode #explodedLabels { display: block; }
+#explodedGuides { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.explodedLabel {
+  position: absolute; width: clamp(104px, 19vw, 180px);
+  min-height: 30px; padding: 7px 8px; border: 1px solid #54cfff;
+  border-radius: 7px; color: #effaff; background: rgba(12, 35, 52, .94);
+  box-shadow: 0 2px 12px rgba(0,0,0,.4); font-size: 11px;
+  line-height: 1.2; text-align: left; pointer-events: auto;
+  white-space: normal; overflow-wrap: anywhere;
+}
+.explodedLabel.selected { background: #0877b9; border-color: #b8edff; }
+body.engineExplodedMode canvas { z-index: 0; }
+body.engineExplodedMode header,
+body.engineExplodedMode #lessonPanel,
+body.engineExplodedMode #lessonControls,
+body.engineExplodedMode #toggleLessons,
+body.engineExplodedMode #info,
+body.engineExplodedMode #partsToggle,
+body.engineExplodedMode #partsDrawer,
+body.engineExplodedMode #fullscreen { display: none !important; }
+body.engineExplodedMode #controls { display: block !important; pointer-events: none; }
+body.engineExplodedMode #explode {
+  display: block !important; position: fixed; z-index: 45;
+  top: 10px; right: 10px; left: auto; bottom: auto;
+  width: auto; min-width: 116px; flex: none;
+  padding: 11px 14px; background: #176b91; font-size: 13px; pointer-events: auto;
+}
+@media (max-width: 700px) {
+  .explodedLabel { width: 108px; min-height: 28px; padding: 6px; font-size: 10px; }
+}
+@media (max-width: 360px) {
+  .explodedLabel { width: 94px; font-size: 9px; }
+}
+
 /* FULLSCREEN ENGINE MODE */
 
 #fullscreen {
@@ -446,6 +486,13 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
 document.body.appendChild(renderer.domElement);
+
+const explodedLabelLayer = document.createElement("div");
+explodedLabelLayer.id = "explodedLabels";
+explodedLabelLayer.innerHTML = '<svg id="explodedGuides" aria-hidden="true"></svg>';
+document.body.appendChild(explodedLabelLayer);
+const explodedGuides = explodedLabelLayer.querySelector("#explodedGuides");
+const explodedLabelNodes = new Map();
 
 // CAMERA CONTROLS
 
@@ -1759,26 +1806,44 @@ function updatePartPosition(part) {
   }
 
   part.position.x = home.x + (removed ? 4 : 0);
-  part.position.y = exploded ? part.userData.explodedY : home.y;
+  part.position.y = exploded ? home.y + (part.userData.explodedY - home.y) * 1.45 : home.y;
   part.position.z = home.z;
 }
 
-// EXPLODED VIEW
+// EXPLODED VIEW — opens a dedicated full-screen inspection workspace.
 
 document.getElementById("explode").onclick = () => {
   if (running) {
     running = false;
     document.getElementById("run").textContent = "RUN ENGINE";
   }
-if (!exploded) {
-  stopLessonCycle();
-}
-  exploded = !exploded;
+  if (!exploded) stopLessonCycle();
 
+  exploded = !exploded;
+  document.body.classList.toggle("engineExplodedMode", exploded);
   parts.forEach(updatePartPosition);
 
   document.getElementById("explode").textContent =
-    exploded ? "Reassemble" : "Exploded View";
+    exploded ? "✕ Reassemble" : "Exploded View";
+
+  if (exploded) {
+    document.body.classList.remove("engineFullscreen");
+    document.getElementById("fullscreen").textContent = "⛶ Fullscreen Engine";
+    controls.target.set(0, 0.5, 0);
+    camera.position.set(8.8, 6.5, 11.5);
+    controls.minDistance = 5;
+    controls.maxDistance = 24;
+  } else {
+    explodedLabelNodes.forEach(node => node.remove());
+    explodedLabelNodes.clear();
+    explodedGuides.innerHTML = "";
+    camera.position.set(7, 5, 9);
+    controls.target.set(0, 0.5, 0);
+    controls.minDistance = 4;
+    controls.maxDistance = 18;
+  }
+  controls.update();
+  resizeAndFrame();
 };
 
 // REMOVE OR RETURN PART
@@ -2274,6 +2339,92 @@ function updatePistonReadout() {
 
 const clock = new THREE.Clock();
 
+
+function updateExplodedLabels() {
+  if (!exploded) return;
+
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  explodedGuides.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  explodedGuides.setAttribute("width", w);
+  explodedGuides.setAttribute("height", h);
+
+  const visible = [];
+  for (const part of parts) {
+    if (part.userData.removed || !part.visible) continue;
+    const point = new THREE.Vector3();
+    part.getWorldPosition(point);
+    point.project(camera);
+    if (point.z < -1 || point.z > 1) continue;
+    const x = (point.x * 0.5 + 0.5) * w;
+    const y = (-point.y * 0.5 + 0.5) * h;
+    if (x < -30 || x > w + 30 || y < -30 || y > h + 30) continue;
+    visible.push({ part, x, y, side: x < w / 2 ? "left" : "right" });
+  }
+
+  const margin = 8;
+  const labelWidth = Math.min(180, Math.max(94, w * (w <= 360 ? 0.26 : 0.29)));
+  const gap = Math.max(29, Math.min(38, (h - 32) / Math.max(visible.length / 2, 1)));
+  const positions = new Map();
+
+  for (const side of ["left", "right"]) {
+    const group = visible.filter(item => item.side === side).sort((a, b) => a.y - b.y);
+    const x = side === "left" ? margin : w - labelWidth - margin;
+    const available = h - 24;
+    const step = group.length > 1 ? Math.min(gap, available / (group.length - 1)) : 0;
+    group.forEach((item, index) => {
+      const y = group.length === 1
+        ? Math.max(12, Math.min(h - 42, item.y - 15))
+        : 12 + index * step;
+      positions.set(item.part, { x, y, side, anchorX: item.x, anchorY: item.y });
+    });
+  }
+
+  const keep = new Set();
+  const lines = [];
+  for (const item of visible) {
+    const pos = positions.get(item.part);
+    keep.add(item.part);
+    let node = explodedLabelNodes.get(item.part);
+    if (!node) {
+      node = document.createElement("button");
+      node.type = "button";
+      node.className = "explodedLabel";
+      node.addEventListener("click", () => {
+        clearSelection();
+        selectedObject = item.part;
+        highlightComponent(item.part);
+        document.getElementById("partName").textContent = item.part.userData.name;
+        document.getElementById("partDescription").textContent = item.part.userData.description;
+        document.getElementById("removePart").textContent =
+          item.part.userData.removed ? "Return Part" : "Remove Part";
+      });
+      explodedLabelNodes.set(item.part, node);
+      explodedLabelLayer.appendChild(node);
+    }
+    node.textContent = item.part.userData.name;
+    node.style.left = `${pos.x}px`;
+    node.style.top = `${pos.y}px`;
+    node.classList.toggle("selected", selectedObject === item.part);
+
+    const endX = pos.side === "left" ? pos.x + labelWidth : pos.x;
+    const endY = pos.y + 15;
+    const midX = pos.side === "left"
+      ? Math.min(item.x - 10, endX + 14)
+      : Math.max(item.x + 10, endX - 14);
+    lines.push(`<polyline points="${item.x.toFixed(1)},${item.y.toFixed(1)} ${midX.toFixed(1)},${endY.toFixed(1)} ${endX.toFixed(1)},${endY.toFixed(1)}" fill="none" stroke="#55d6ff" stroke-width="1.35" stroke-opacity=".9"/>`);
+    lines.push(`<circle cx="${item.x.toFixed(1)}" cy="${item.y.toFixed(1)}" r="2.7" fill="#b9efff"/>`);
+  }
+
+  for (const [part, node] of explodedLabelNodes) {
+    if (!keep.has(part)) {
+      node.remove();
+      explodedLabelNodes.delete(part);
+    }
+  }
+  explodedGuides.innerHTML = lines.join("");
+}
+
 function animate() {
   requestAnimationFrame(animate);
 
@@ -2613,6 +2764,7 @@ if (firingRing.visible) {
 
 updatePistonReadout();
 
+  updateExplodedLabels();
   renderer.render(scene,camera);
 }
 
@@ -2648,12 +2800,13 @@ function fitEngineView() {
 
   const fullscreen = document.body.classList.contains("engineFullscreen");
   // Keep the parts button outside the interactive 3D viewport, including fullscreen.
-  const top = mobile
+  const explodedMode = document.body.classList.contains("engineExplodedMode");
+  const top = explodedMode ? 0 : mobile
     ? Math.ceil(partsToggle.getBoundingClientRect().bottom) + gap
     : fullscreen
       ? Math.ceil(document.getElementById("fullscreen").getBoundingClientRect().bottom) + gap
       : Math.ceil((expanded ? lessons : toggle).getBoundingClientRect().bottom) + gap;
-  const bottom = Math.floor(info.getBoundingClientRect().top) - gap;
+  const bottom = explodedMode ? window.innerHeight : Math.floor(info.getBoundingClientRect().top) - gap;
   const width = window.innerWidth;
   const height = Math.max(1, bottom - top);
   renderer.domElement.style.top = `${top}px`;
