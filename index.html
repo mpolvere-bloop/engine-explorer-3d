@@ -2588,10 +2588,12 @@ function fitEngineView() {
     partsDrawer.style.top = "134px";
   }
 
-  const top = document.body.classList.contains("engineFullscreen")
-    ? document.getElementById("fullscreen").getBoundingClientRect().bottom + gap
-    : mobile
-      ? Math.ceil(partsToggle.getBoundingClientRect().bottom) + gap
+  const fullscreen = document.body.classList.contains("engineFullscreen");
+  // Keep the parts button outside the interactive 3D viewport, including fullscreen.
+  const top = mobile
+    ? Math.ceil(partsToggle.getBoundingClientRect().bottom) + gap
+    : fullscreen
+      ? Math.ceil(document.getElementById("fullscreen").getBoundingClientRect().bottom) + gap
       : Math.ceil((expanded ? lessons : toggle).getBoundingClientRect().bottom) + gap;
   const bottom = Math.floor(info.getBoundingClientRect().top) - gap;
   const width = window.innerWidth;
@@ -2641,7 +2643,7 @@ document.getElementById("reset").addEventListener("click", () => {
                                                                   const limitingFov = Math.min(verticalFov, horizontalFov);
 
                                                                     const mobileView = window.matchMedia("(max-width: 700px)").matches;
-                                                                    const zoomFactor = mobileView ? 0.88 : 1.04;
+                                                                    const zoomFactor = mobileView ? 1.38 : 1.04;
                                                                     const distance =
                                                                         sphere.radius * zoomFactor / Math.sin(limitingFov / 2);
 
@@ -2674,7 +2676,7 @@ document.getElementById("reset").addEventListener("click", () => {
 
                                                                                                     const panelObserver = new ResizeObserver(fitEngineView);
 
-                                                                                                    ["lessonPanel", "toggleLessons", "lessonControls", "info"]
+                                                                                                    ["lessonPanel", "toggleLessons", "lessonControls", "info", "partsToggle", "fullscreen"]
                                                                                                       .forEach(id => {
                                                                                                           panelObserver.observe(document.getElementById(id));
                                                                                                             });
