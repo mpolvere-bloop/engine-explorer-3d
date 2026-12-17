@@ -1265,11 +1265,11 @@ camshafts.forEach((cam, i) => {
 
                                         // INTERACTIVE CRANKSHAFT SPROCKET
 
-                                        const crankSprocket = createSprocket(0.17, 16);
+                                        const crankGroupSprocket = createSprocket(0.17, 16);
 
-                                        crankSprocket.position.set(1.95, -0.55, 0);
+                                        crankGroupSprocket.position.set(1.95, -0.55, 0);
 
-                                        crankGroup.add(crankSprocket);
+                                        crankGroup.add(crankGroupSprocket);
                                     
 // CORRECT CRANKSHAFT ROTATION PIVOT
 
@@ -1379,7 +1379,7 @@ registerPart(
 
 
 registerPart(
-  crankSprocket,
+  crankGroupSprocket,
     "Crankshaft Sprocket",
       "Drives the timing chain using rotation from the crankshaft.",
         0
