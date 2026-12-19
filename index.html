@@ -774,23 +774,6 @@ throttlePivot.add(throttleShaft);
   airBox.name = "Air Filter Box";
 }
 
-// Each runner curves from the chamber into the side of the head.
-for (const piston of pistons) {
-  const x = piston.x;
-  const path = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(x, -0.18, -1.88),
-    new THREE.Vector3(x,  0.08, -1.76),
-    new THREE.Vector3(x,  0.12, -1.46),
-    new THREE.Vector3(x,  0.02, -1.10)
-  ]);
-
-  const runner = new THREE.Mesh(
-    new THREE.TubeGeometry(path, 12, 0.105, 8, false),
-    intakePlastic
-  );
-  intakeManifold.add(runner);
-}
-  
 // VALVES AND SPARK PLUGS
 
 const valves = [];
@@ -809,11 +792,11 @@ const sparkMaterial = new THREE.MeshStandardMaterial({
 });
 
 for (let i = 0; i < 4; i++) {
-  const x = -1.25 + i * 0.83;
+  const x = pistons[i].x;
 
   // Intake valve
   const intakeValve = makeCylinder(
-    x - 0.15, 1.43, 1.22,
+    x - 0.15, 1.43, -0.10,
     0.10, 0.08, valveMaterial,
     "Intake Valve " + (i + 1),
     "Opens to allow the air-fuel mixture into the cylinder.",
@@ -821,12 +804,29 @@ for (let i = 0; i < 4; i++) {
   );
 
   const intakeStem = makeCylinder(
-    x - 0.15, 1.62, 1.22,
+    intakeValve.position.x, 1.62, intakeValve.position.z,
     0.035, 0.32, metal,
     "Intake Valve Stem " + (i + 1),
     "Moves the intake valve open and closed.",
     3
   );
+
+  // Route the port through the head and end flush with the closed valve face.
+  const seat = intakeValve.position.clone().sub(cylinderHead.position);
+  seat.y += intakeValve.geometry.parameters.height / 2;
+  const runnerPath = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(x, -0.18, -1.88),
+    new THREE.Vector3(x,  0.08, -1.76),
+    new THREE.Vector3(x,  0.12, -1.46),
+    new THREE.Vector3(x,  0.02, -1.10),
+    new THREE.Vector3(seat.x, 0.02, -0.40),
+    new THREE.Vector3(seat.x, -0.05, seat.z),
+    seat
+  ]);
+  intakeManifold.add(new THREE.Mesh(
+    new THREE.TubeGeometry(runnerPath, 32, 0.09, 12, false),
+    intakePlastic
+  ));
 
   // Exhaust valve
   const exhaustValve = makeCylinder(
@@ -999,7 +999,7 @@ const fuelMaterial = new THREE.MeshStandardMaterial({
 });
 
 for (let i = 0; i < 4; i++) {
-  const x = -1.25 + i * 0.83;
+  const valve = valves[i].intake;
 
   for (let j = 0; j < 15; j++) {
     const particle = new THREE.Mesh(
@@ -1007,17 +1007,27 @@ for (let i = 0; i < 4; i++) {
       fuelMaterial
     );
 
-    particle.position.set(x, 1.4, 0);
+    particle.position.copy(valve.position);
     particle.visible = false;
 
     engine.add(particle);
 
     fuelParticles.push({
       mesh: particle,
-      x: x,
+      valve,
       offset: j / 15
     });
   }
+}
+
+function positionIntakeParticle(particle, progress) {
+  const inlet = particle.valve.position;
+  const spread = 0.10 * progress;
+  particle.mesh.position.set(
+    inlet.x + Math.sin(progress * 10) * spread,
+    inlet.y - progress * 0.8,
+    inlet.z + Math.cos(progress * 8) * spread
+  );
 }
 
 // COMBUSTION EFFECTS
@@ -2477,14 +2487,7 @@ function animate() {
       const progress =
         (lessonNow() / 1500 + p.offset) % 1;
 
-      p.mesh.position.x =
-        p.x + Math.sin(progress * 10) * 0.12;
-
-      p.mesh.position.y =
-        1.4 - progress * 0.9;
-
-      p.mesh.position.z =
-        0.15 + Math.cos(progress * 8) * 0.12;
+      positionIntakeParticle(p, progress);
     }
   });
 
@@ -2629,13 +2632,7 @@ function animate() {
 
         const flow = (progress + p.offset) % 1;
 
-        p.mesh.position.x =
-          p.x + Math.sin(flow * 10) * 0.12;
-
-        p.mesh.position.y = 1.4 - flow * 0.9;
-
-        p.mesh.position.z =
-          0.15 + Math.cos(flow * 8) * 0.12;
+        positionIntakeParticle(p, flow);
       }
     });
 
