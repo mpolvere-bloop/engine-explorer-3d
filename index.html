@@ -909,20 +909,96 @@ makeCylinder(2.35,-0.38,0.72,0.34,0.52,metal,"Alternator","Generates electrical 
 makeCylinder(2.35,-0.38,0.99,0.17,0.10,gold,"Alternator Pulley","Receives rotational drive from the accessory belt.",-2.3);
 makeCylinder(-2.25,-0.60,0.72,0.30,0.58,darkMetal,"Starter Motor","Uses battery power to turn the crankshaft when starting the engine.",-2.1);
 makeCylinder(-2.25,-0.60,1.03,0.13,0.16,gold,"Starter Drive Gear","Engages the flywheel or ring gear to crank the engine.",-2.4);
-for (let i=0;i<4;i++) {
-  const x=-1.25+i*0.83;
-  makeBox(x,2.13,1.25,0.27,0.30,0.30,darkMetal,`Ignition Coil ${i+1}`,"Transforms low-voltage electrical power into the high voltage needed by the spark plug.",3.9);
+const ignitionHarness = new THREE.Group();
+engine.add(ignitionHarness);
+
+
+function addIgnitionWire(points, radius) {
+  const path = new THREE.CatmullRomCurve3(points);
+  ignitionHarness.add(new THREE.Mesh(
+    new THREE.TubeGeometry(path, 16, radius, 8, false), rubberMaterial
+  ));
+}
+
+const loomZ = sparkPlugs[0].position.z + 0.55;
+const loomY = sparkPlugs[0].position.y + 0.28;
+const firstX = sparkPlugs[0].position.x;
+const lastX = sparkPlugs[sparkPlugs.length - 1].position.x;
+addIgnitionWire([
+  new THREE.Vector3(firstX - 0.35, loomY - 0.16, loomZ + 0.14),
+  new THREE.Vector3(firstX - 0.10, loomY, loomZ),
+  ...sparkPlugs.map(plug => new THREE.Vector3(plug.position.x, loomY, loomZ)),
+  new THREE.Vector3(lastX + 0.08, loomY, loomZ)
+], 0.052);
+
+const ignitionCoils = sparkPlugs.map((plug, i) => {
+  const { x, y, z } = plug.position;
+  const coilY = y + plug.geometry.parameters.height / 2 + 0.12;
+  const coil = makeBox(x, coilY, z, 0.27, 0.30, 0.30, darkMetal,
+    `Ignition Coil ${i + 1}`,
+    `Receives a signal through the harness and supplies high voltage directly to spark plug ${i + 1}. The flash marks ignition.`, 3.9);
+
+  const socket = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.11, 0.12), blueMetal);
+  socket.position.set(x, coilY, z + 0.20);
+  ignitionHarness.add(socket);
+  addIgnitionWire([
+    new THREE.Vector3(x, loomY, loomZ),
+    new THREE.Vector3(x, loomY + 0.04, loomZ - 0.13),
+    new THREE.Vector3(x, coilY, z + 0.24)
+  ], 0.032);
+  return coil;
+});
+
+// Keep the inspection label and exploded-view origin on the loom.
+ignitionHarness.position.set(0, loomY, loomZ);
+for (const piece of ignitionHarness.children) piece.position.sub(ignitionHarness.position);
+registerPart(ignitionHarness, "Ignition Wiring Harness",
+  "The main loom branches into four connectors, carrying power and control signals to the ignition coils.", loomY + 1.1);
+
+// Preserve the inspection highlight and restore the current firing state on deselection.
+function setIgnitionMaterial(mesh, material) {
+  if (highlightedMaterials.has(mesh)) highlightedMaterials.set(mesh, material);
+  else mesh.material = material;
+}
+
+function setIgnition(i, firing) {
+  setIgnitionMaterial(sparkPlugs[i], firing ? sparkMaterial : gold);
+  setIgnitionMaterial(ignitionCoils[i], firing ? sparkMaterial : darkMetal);
 }
 makeCylinder(2.12,1.35,1.35,0.09,0.18,blueMetal,"Coolant Temperature Sensor","Measures coolant temperature so the engine controller can adjust operation.",3.5);
 makeCylinder(-2.12,1.35,1.35,0.09,0.18,blueMetal,"Oil Pressure Sensor","Monitors oil pressure and can trigger a warning if pressure is too low.",3.5);
 
 // 5) EXHAUST SYSTEM
-for (let i=0;i<4;i++) {
-  const x=-1.25+i*0.83;
-  makeTubePart([[x,1.42,1.34],[x,1.08,1.65],[x+0.08,0.55,1.88],[x+0.22,0.18,2.0]],0.085,exhaustMetal,`Exhaust Runner ${i+1}`,"Carries hot exhaust gases away from an individual cylinder's exhaust port.",3.4);
-}
-makeTubePart([[-1.03,0.18,2.0],[-0.65,-0.08,2.12],[0.05,-0.12,2.12],[0.62,0.10,2.0],[1.03,0.28,1.95]],0.16,exhaustMetal,"Exhaust Collector","Combines exhaust flow from all four cylinders into one outlet.",3.8);
-makeTubePart([[1.03,0.28,1.95],[1.35,0.40,2.05],[1.72,0.40,2.25],[2.05,0.30,2.35]],0.13,metal,"Exhaust Outlet Pipe","Directs exhaust gases away from the exhaust manifold toward the catalyst and exhaust system.",4.0);
+// Each runner joins the collector at a control point, in cylinder order.
+const collectorPoints = [
+  [-1.03,0.18,2.0], [-0.65,-0.08,2.12], [0.05,-0.12,2.12], [0.62,0.10,2.0]
+];
+const outletStart = [1.03, 0.28, 1.95];
+collectorPoints.push(outletStart);
+const collector = makeTubePart(collectorPoints, 0.16, exhaustMetal, "Exhaust Collector",
+  "Combines exhaust flow from all four cylinders into one outlet.", 3.8);
+const exhaustOutlet = makeTubePart([outletStart, [1.35,0.40,2.05], [1.72,0.40,2.25], [2.05,0.30,2.35]],
+  0.13, metal, "Exhaust Outlet Pipe", "Directs exhaust gases away from the collector.", 4.0);
+
+const exhaustFlowPaths = pistons.map(({ x }, i) => {
+  const valve = valves[i].exhaust.position;
+  const runner = makeTubePart([
+    [valve.x, valve.y, valve.z], [x,1.08,1.65], [x+0.08,0.55,1.88], collectorPoints[i]
+  ], 0.085, exhaustMetal, `Exhaust Runner ${i + 1}`,
+  "Carries hot exhaust gases away from an individual cylinder's exhaust port.", 3.4);
+
+  // Sample the modeled tubes downstream from this valve to the common outlet.
+  const points = runner.geometry.parameters.path.getPoints(28);
+  const collectorPath = collector.geometry.parameters.path;
+  const spans = collectorPoints.length - 1;
+  for (let step = i * 12 + 1; step <= spans * 12; step++) {
+    points.push(collectorPath.getPoint(step / (spans * 12)));
+  }
+  points.push(...exhaustOutlet.geometry.parameters.path.getPoints(28).slice(1));
+  const route = new THREE.CatmullRomCurve3(points);
+  route.arcLengthDivisions = 400;
+  return route;
+});
 makeCylinder(0.65,-0.10,2.15,0.075,0.30,gold,"Oxygen Sensor 1","Measures oxygen in the exhaust before the catalytic converter to help control the air-fuel mixture.",3.6);
 makeCylinder(1.75,0.35,2.25,0.075,0.30,gold,"Oxygen Sensor 2","Monitors exhaust after the catalyst to help check catalytic-converter performance.",3.9);
 
@@ -1078,7 +1154,7 @@ const exhaustMaterial =
 
 for (let i = 0; i < 4; i++) {
 
-  const x = -1.25 + i * 0.83;
+  const path = exhaustFlowPaths[i];
 
   for (let j = 0; j < 15; j++) {
 
@@ -1087,14 +1163,14 @@ for (let i = 0; i < 4; i++) {
       exhaustMaterial
     );
 
-    particle.position.set(x, 1.4, 1.22);
+    path.getPointAt(0, particle.position);
     particle.visible = false;
 
     engine.add(particle);
 
     exhaustParticles.push({
       mesh: particle,
-      x: x,
+      cylinder: i,
       offset: j / 15
     });
   }
@@ -1542,11 +1618,7 @@ function showLesson(stageName) {
     v.exhaustStem.position.y = exhaustOpen ? 1.49 : 1.62;
   });
 
-sparkPlugs.forEach((plug) => {
-  plug.material = stageName === "power"
-    ? sparkMaterial
-    : gold;
-});
+  sparkPlugs.forEach((_, i) => setIgnition(i, stageName === "power"));
 
   crankGroup.rotation.set(0, 0, 0);
 }
@@ -1613,6 +1685,7 @@ const cycleStages = [
 
 function stopLessonCycle() {
   cycleTimer = null;
+  sparkPlugs.forEach((_, i) => setIgnition(i, false));
 }
 
 document.getElementById("playCycle").onclick = () => {
@@ -2029,9 +2102,7 @@ document.getElementById("lessonTitle").textContent = "Ready to start";
 document.getElementById("lessonDescription").textContent =
   "Open Learning Controls and tap Play Cycle to start with intake.";
 
-sparkPlugs.forEach(plug => {
-  plug.material = gold;
-});
+  sparkPlugs.forEach((_, i) => setIgnition(i, false));
 
   parts.forEach(part => {
     part.userData.removed = false;
@@ -2153,7 +2224,7 @@ const catalogGroups = [
   ["Lubrication System", /Oil Pan|Oil Pump|Oil Pickup|Oil Filter|Oil Feed/],
   ["Cooling System", /Water Pump|Thermostat|Coolant Hose/],
   ["Fuel System", /Fuel Rail|Fuel Injector|Injector Connector|Fuel Supply|Fuel Pressure/],
-  ["Electrical & Ignition", /Alternator|Starter|Ignition Coil|Temperature Sensor|Pressure Sensor/],
+  ["Electrical & Ignition", /Alternator|Starter|Ignition|Spark Plug|Temperature Sensor|Pressure Sensor/],
   ["Exhaust System", /Exhaust Runner|Exhaust Collector|Exhaust Outlet|Oxygen Sensor/],
   ["Valve Train & Timing", /Camshaft|Camshaft Lobe|Sprocket|Timing Chain|Crankshaft Timing/],
   ["Accessory Drive & Service Parts", /Crankshaft Pulley|Tensioner|Idler Pulley|Serpentine Belt|Oil Filler|Dipstick|Engine Mount/]
@@ -2291,7 +2362,9 @@ document.getElementById("xray").onclick = () => {
   (
     name.includes("block") ||
     name.includes("wall") ||
-    name.includes("cylinder")
+    name.includes("cylinder") ||
+    name.startsWith("exhaust runner") ||
+    name === "exhaust collector" || name === "exhaust outlet pipe"
   );
 
     if (!isCasing) return;
@@ -2413,6 +2486,9 @@ function animate() {
     pistons.forEach((p,i) => {
       const angle = engineAngle + p.phase;
 
+      const stroke = (engineAngle / Math.PI + cylinderOffsets[i] + 2) % 4;
+      setIgnition(i, stroke >= 2 && stroke < 2.15);
+
       const travel = Math.cos(angle);
 
       p.mesh.position.y = p.homeY + travel*0.32;
@@ -2521,35 +2597,16 @@ function animate() {
 
   // ANIMATE EXHAUST GAS PARTICLES
 
-  const exhaustActive =
-    cycleTimer !== null &&
-    cycleIndex === 3 &&
-    !exploded &&
-    !running;
-
-  exhaustParticles.forEach((p) => {
-
-    p.mesh.visible = exhaustActive;
-
-    if (exhaustActive) {
-
-      const progress =
-        (lessonNow() / 1800 + p.offset) % 1;
-
-      p.mesh.position.x =
-        p.x + 0.15 + Math.sin(progress * 10) * 0.12;
-
-      p.mesh.position.y =
-        1.43 + progress * 1.1;
-
-      p.mesh.position.z =
-        1.22 + progress * 0.3;
-
-      p.mesh.scale.setScalar(
-        0.6 + progress * 1.4
-      );
+  const exhaustCycleActive = cycleTimer !== null && !exploded && !running;
+  const exhaustProgress = exhaustCycleActive ? (lessonNow() - cycleStart) / 2000 : 0;
+  for (const particle of exhaustParticles) {
+    const offset = realisticMode ? cylinderOffsets[particle.cylinder] : 0;
+    particle.mesh.visible = exhaustCycleActive && (cycleIndex + offset) % 4 === 3;
+    if (particle.mesh.visible) {
+      const flow = (exhaustProgress + particle.offset) % 1;
+      exhaustFlowPaths[particle.cylinder].getPointAt(flow, particle.mesh.position);
     }
-  });
+  }
 
   // REALISTIC PISTON ANIMATION
 
@@ -2611,10 +2668,7 @@ function animate() {
       v.exhaustStem.position.y =
         exhaustOpen ? 1.49 : 1.62;
 
-      sparkPlugs[i].material =
-        stage === 2 && progress < 0.15
-          ? sparkMaterial
-          : gold;
+      setIgnition(i, stage === 2 && progress < 0.15);
     });
 
     // REALISTIC CYLINDER EFFECTS
@@ -2653,31 +2707,6 @@ function animate() {
           0.9 * (1 - progress);
       }
     });
-
-    exhaustParticles.forEach((p, index) => {
-
-      const cylinder = Math.floor(index / 15);
-
-      const stage =
-        (cycleIndex + cylinderOffsets[cylinder]) % 4;
-
-      p.mesh.visible = stage === 3;
-
-      if (p.mesh.visible) {
-
-        const flow = (progress + p.offset) % 1;
-
-        p.mesh.position.x =
-          p.x + 0.15 + Math.sin(flow * 10) * 0.12;
-
-        p.mesh.position.y = 1.43 + flow * 1.1;
-
-        p.mesh.position.z = 1.22 + flow * 0.3;
-
-        p.mesh.scale.setScalar(0.6 + flow * 1.4);
-      }
-    });
-
 
     crankGroup.rotation.x = crankAngle;
   }
