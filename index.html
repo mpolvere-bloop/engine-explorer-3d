@@ -887,7 +887,7 @@ makeCylinder(-2.08,-0.56,0.85,0.19,0.42,blueMetal,"Oil Filter","Filters dirt and
 makeTubePart([[-2.08,-0.35,0.85],[-1.8,-0.12,0.85],[-1.35,-0.08,0.65]],0.045,rubberMaterial,"Oil Feed Line","Carries pressurized oil from the filter toward the engine oil galleries.",-2.2);
 
 // 2) COOLING SYSTEM
-makeCylinder(2.18,0.02,1.16,0.30,0.34,blueMetal,"Water Pump","Circulates coolant through the engine and radiator to control operating temperature.",2.8);
+const waterPump = makeCylinder(2.18,0.02,1.16,0.30,0.34,blueMetal,"Water Pump","Circulates coolant through the engine and radiator to control operating temperature.",2.8);
 makeCylinder(2.18,0.02,1.36,0.13,0.12,metal,"Water Pump Pulley","Transfers belt drive to the water pump shaft.",3.1);
 const thermostatHousing = makeCylinder(1.55,1.83,0.92,0.22,0.24,metal,"Thermostat Housing","Holds the thermostat, which regulates coolant flow as the engine warms up.",3.3);
 makeCylinder(1.55,1.83,1.08,0.105,0.10,gold,"Thermostat","Opens as coolant reaches its operating temperature, allowing flow to the radiator.",3.5);
@@ -933,16 +933,22 @@ radiator.add(fanMotor);
 
 const upperCoolantHose = makeTubePart([[1.71,1.83,0.92],[2.22,1.91,1.18],[2.85,1.69,1.67],[3.65,1.59,1.59]],0.105,rubberMaterial,
   "Upper Coolant Hose","Carries hot coolant from the thermostat housing to the radiator inlet tank.",3.8);
-// Capture each mating point while the engine is assembled.
-const hosePath = upperCoolantHose.geometry.parameters.path;
-const upperHoseConnections = [thermostatHousing, radiator].map((portPart, end) => {
-  const hosePoint = hosePath.getPoint(end);
-  const portPoint = portPart.worldToLocal(upperCoolantHose.localToWorld(hosePoint.clone()));
-  return { portPart, hosePoint, portPoint };
-});
-
-makeTubePart([[3.65,0.20,-0.89],[3.11,-0.10,-0.86],[2.87,-0.20,0.37],[2.36,0.02,1.16]],0.095,rubberMaterial,
+const lowerCoolantHose = makeTubePart([[3.65,0.20,-0.89],[3.11,-0.10,-0.86],[2.87,-0.20,0.37],[2.36,0.02,1.16]],0.095,rubberMaterial,
   "Lower Coolant Hose","Returns cooled coolant from the opposite radiator tank to the water pump.",-2.5);
+
+// Capture each mating point while the engine is assembled.
+function hoseConnections(hose, startPart, endPart) {
+  return [startPart, endPart].map((portPart, end) => {
+    const hosePoint = hose.geometry.parameters.path.getPoint(end);
+    const portPoint = portPart.worldToLocal(hose.localToWorld(hosePoint.clone()));
+    return { portPart, hosePoint, portPoint };
+  });
+}
+
+const coolantConnections = new Map([
+  [upperCoolantHose, hoseConnections(upperCoolantHose, thermostatHousing, radiator)],
+  [lowerCoolantHose, hoseConnections(lowerCoolantHose, radiator, waterPump)]
+]);
 
 // 3) FUEL DELIVERY SYSTEM
 makeBox(0,2.12,-1.18,3.25,0.16,0.20,blueMetal,"Fuel Rail","Distributes pressurized fuel evenly to the four fuel injectors.",3.9);
@@ -2619,12 +2625,13 @@ function findLabelAnchor(part) {
 const guideStart = new THREE.Vector3();
 const guideEnd = new THREE.Vector3();
 
-function upperHoseGuides(canvasRect) {
-  if (selectedObject !== upperCoolantHose) return "";
+function coolantHoseGuides(canvasRect) {
+  const connections = coolantConnections.get(selectedObject);
+  if (!connections) return "";
   let guides = "";
-  for (const { portPart, hosePoint, portPoint } of upperHoseConnections) {
+  for (const { portPart, hosePoint, portPoint } of connections) {
     if (portPart.userData.removed || !portPart.visible) continue;
-    upperCoolantHose.localToWorld(guideStart.copy(hosePoint)).project(camera);
+    selectedObject.localToWorld(guideStart.copy(hosePoint)).project(camera);
     portPart.localToWorld(guideEnd.copy(portPoint)).project(camera);
     if ([guideStart, guideEnd].some(p => p.z < -1 || p.z > 1)) continue;
 
@@ -2664,7 +2671,7 @@ function updateExplodedLabels() {
   camera.updateWorldMatrix(true, false);
   point.project(camera);
   const canvasRect = renderer.domElement.getBoundingClientRect();
-  const connections = upperHoseGuides(canvasRect);
+  const connections = coolantHoseGuides(canvasRect);
 
   if (point.z < -1 || point.z > 1) {
     explodedGuides.innerHTML = connections;
