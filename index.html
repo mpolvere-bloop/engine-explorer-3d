@@ -1988,6 +1988,40 @@ function clearSelection() {
 // UPDATE PART POSITIONS
 
 
+// Offsets are relative to the assembled model. Side-mounted components
+// separate along their mounting side; the head and internals lift in layers.
+function explodedOffset(part) {
+  const { name, originalPosition: home, explodedY } = part.userData;
+  const lift = (explodedY - home.y) * 1.45;
+  switch (name) {
+    case "Left Engine Wall": return [-1.1, 0, 0];
+    case "Right Engine Wall": return [1.1, 0, 0];
+    case "Front Engine Wall": return [0, 0, -1.1];
+    case "Rear Engine Wall": return [0, 0, 1.1];
+    case "Exhaust Collector": return [0, 1.15, 2.35];
+    case "Exhaust Outlet Pipe": return [1.25, 1.15, 2.8];
+    case "Radiator": return [2.4, 0, 0];
+    case "Radiator Cooling Fan": return [1.2, 0, 0];
+    case "Upper Coolant Hose": return [1.2, 1.6, 0.65];
+    case "Lower Coolant Hose": return [1.2, -1.1, -0.45];
+  }
+  if (name.startsWith("Exhaust Runner ")) {
+    const cylinder = Number(name.split(" ").pop());
+    return [(cylinder - 2.5) * 0.48, 1.55, 1.05];
+  }
+  if (name.startsWith("Oxygen Sensor ")) return [0.45, 2.2, 2.7];
+
+  // Tubes can have an origin at (0,0,0) even when their geometry is
+  // on the outside of the engine. Use their actual assembled location.
+  const center = home.clone();
+  if (part.parent === engine && part.geometry) {
+    if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
+    part.geometry.boundingBox.getCenter(center).multiply(part.scale)
+      .applyQuaternion(part.quaternion).add(home);
+  }
+  return [center.x * 0.48, lift, center.z * 0.72];
+}
+
 function updatePartPosition(part) {
   const home = part.userData.originalPosition;
   const removed = part.userData.removed;
@@ -2019,9 +2053,17 @@ function updatePartPosition(part) {
     delete part.userData.originalParent;
   }
 
-  part.position.x = home.x + (removed ? 4 : 0);
-  part.position.y = exploded ? home.y + (part.userData.explodedY - home.y) * 1.45 : home.y;
-  part.position.z = home.z;
+  part.position.copy(home);
+  if (removed) part.position.x += 4;
+  if (exploded) {
+    const [dx, dy, dz] = explodedOffset(part);
+    part.position.x += dx;
+    part.position.y += dy;
+    part.position.z += dz;
+  }
+  if (part === cylinderHead) {
+    intakeManifold.position.z = exploded ? -1.15 : 0;
+  }
 }
 
 // EXPLODED VIEW — opens a dedicated full-screen inspection workspace.
