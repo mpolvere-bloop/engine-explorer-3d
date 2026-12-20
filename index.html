@@ -1933,6 +1933,8 @@ const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 
 let selectedObject = null;
+let labelAnchor = null;
+const projectedAnchor = new THREE.Vector3();
 let originalMaterial = null;
 
 const highlightedMaterials = new Map();
@@ -1962,6 +1964,7 @@ function clearSelection() {
   clearComponentHighlight();
   
   selectedObject = null;
+  labelAnchor = null;
   originalMaterial = null;
 
   document.getElementById("partName").textContent =
@@ -2320,7 +2323,12 @@ if (guidedReassemblyActive) {
             return;
             }
 
-            highlightComponent(selectedObject);
+  labelAnchor = {
+    part: selectedObject,
+    mesh: hit.object,
+    localPoint: hit.object.worldToLocal(hit.point.clone())
+  };
+  highlightComponent(selectedObject);
 
   document.getElementById("partName").textContent =
     selectedObject.userData.name;
@@ -2546,6 +2554,18 @@ function updatePistonReadout() {
 const clock = new THREE.Clock();
 
 
+// Catalog and guided selections have no tap point. Use a vertex on the part.
+function findLabelAnchor(part) {
+  let anchor = null;
+  part.traverseVisible(mesh => {
+    if (anchor || !mesh.isMesh) return;
+    const positions = mesh.geometry.getAttribute("position");
+    if (!positions?.count) return;
+    anchor = { part, mesh, localPoint: new THREE.Vector3().fromBufferAttribute(positions, 0) };
+  });
+  return anchor;
+}
+
 function updateExplodedLabels() {
   if (!exploded) return;
 
@@ -2563,8 +2583,14 @@ function updateExplodedLabels() {
 
   explodedSelectedLabel.textContent = selectedObject.userData.name || "Selected component";
 
-  const point = new THREE.Vector3();
-  selectedObject.getWorldPosition(point);
+  if (labelAnchor?.part !== selectedObject) labelAnchor = findLabelAnchor(selectedObject);
+  if (!labelAnchor) {
+    explodedGuides.innerHTML = "";
+    return;
+  }
+
+  const point = labelAnchor.mesh.localToWorld(projectedAnchor.copy(labelAnchor.localPoint));
+  camera.updateWorldMatrix(true, false);
   point.project(camera);
 
   if (point.z < -1 || point.z > 1) {
@@ -2572,8 +2598,9 @@ function updateExplodedLabels() {
     return;
   }
 
-  const x = (point.x * 0.5 + 0.5) * w;
-  const y = (-point.y * 0.5 + 0.5) * h;
+  const canvasRect = renderer.domElement.getBoundingClientRect();
+  const x = canvasRect.left + (point.x * 0.5 + 0.5) * canvasRect.width;
+  const y = canvasRect.top + (-point.y * 0.5 + 0.5) * canvasRect.height;
   if (x < 0 || x > w || y < 0 || y > h) {
     explodedGuides.innerHTML = "";
     return;
