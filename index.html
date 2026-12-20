@@ -889,7 +889,7 @@ makeTubePart([[-2.08,-0.35,0.85],[-1.8,-0.12,0.85],[-1.35,-0.08,0.65]],0.045,rub
 // 2) COOLING SYSTEM
 makeCylinder(2.18,0.02,1.16,0.30,0.34,blueMetal,"Water Pump","Circulates coolant through the engine and radiator to control operating temperature.",2.8);
 makeCylinder(2.18,0.02,1.36,0.13,0.12,metal,"Water Pump Pulley","Transfers belt drive to the water pump shaft.",3.1);
-makeCylinder(1.55,1.83,0.92,0.22,0.24,metal,"Thermostat Housing","Holds the thermostat, which regulates coolant flow as the engine warms up.",3.3);
+const thermostatHousing = makeCylinder(1.55,1.83,0.92,0.22,0.24,metal,"Thermostat Housing","Holds the thermostat, which regulates coolant flow as the engine warms up.",3.3);
 makeCylinder(1.55,1.83,1.08,0.105,0.10,gold,"Thermostat","Opens as coolant reaches its operating temperature, allowing flow to the radiator.",3.5);
 // Cross-flow radiator with a tank at either end of the finned core.
 const radiator = makeBox(3.65,0.9,0.35,0.18,1.65,2.4,darkMetal,
@@ -931,8 +931,16 @@ fanMotor.rotation.z = Math.PI / 2;
 fanMotor.position.x = -0.18;
 radiator.add(fanMotor);
 
-makeTubePart([[1.71,1.83,0.92],[2.22,1.91,1.18],[2.85,1.69,1.67],[3.65,1.59,1.59]],0.105,rubberMaterial,
+const upperCoolantHose = makeTubePart([[1.71,1.83,0.92],[2.22,1.91,1.18],[2.85,1.69,1.67],[3.65,1.59,1.59]],0.105,rubberMaterial,
   "Upper Coolant Hose","Carries hot coolant from the thermostat housing to the radiator inlet tank.",3.8);
+// Capture each mating point while the engine is assembled.
+const hosePath = upperCoolantHose.geometry.parameters.path;
+const upperHoseConnections = [thermostatHousing, radiator].map((portPart, end) => {
+  const hosePoint = hosePath.getPoint(end);
+  const portPoint = portPart.worldToLocal(upperCoolantHose.localToWorld(hosePoint.clone()));
+  return { portPart, hosePoint, portPoint };
+});
+
 makeTubePart([[3.65,0.20,-0.89],[3.11,-0.10,-0.86],[2.87,-0.20,0.37],[2.36,0.02,1.16]],0.095,rubberMaterial,
   "Lower Coolant Hose","Returns cooled coolant from the opposite radiator tank to the water pump.",-2.5);
 
@@ -2566,6 +2574,27 @@ function findLabelAnchor(part) {
   return anchor;
 }
 
+const guideStart = new THREE.Vector3();
+const guideEnd = new THREE.Vector3();
+
+function upperHoseGuides(canvasRect) {
+  if (selectedObject !== upperCoolantHose) return "";
+  let guides = "";
+  for (const { portPart, hosePoint, portPoint } of upperHoseConnections) {
+    if (portPart.userData.removed || !portPart.visible) continue;
+    upperCoolantHose.localToWorld(guideStart.copy(hosePoint)).project(camera);
+    portPart.localToWorld(guideEnd.copy(portPoint)).project(camera);
+    if ([guideStart, guideEnd].some(p => p.z < -1 || p.z > 1)) continue;
+
+    const x1 = canvasRect.left + (1 + guideStart.x) * canvasRect.width / 2;
+    const y1 = canvasRect.top + (1 - guideStart.y) * canvasRect.height / 2;
+    const x2 = canvasRect.left + (1 + guideEnd.x) * canvasRect.width / 2;
+    const y2 = canvasRect.top + (1 - guideEnd.y) * canvasRect.height / 2;
+    guides += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffcd70" stroke-width="2" stroke-dasharray="4 3"/><circle cx="${x2}" cy="${y2}" r="3" fill="#ffcd70" stroke="#553900"/>`;
+  }
+  return guides;
+}
+
 function updateExplodedLabels() {
   if (!exploded) return;
 
@@ -2592,17 +2621,18 @@ function updateExplodedLabels() {
   const point = labelAnchor.mesh.localToWorld(projectedAnchor.copy(labelAnchor.localPoint));
   camera.updateWorldMatrix(true, false);
   point.project(camera);
+  const canvasRect = renderer.domElement.getBoundingClientRect();
+  const connections = upperHoseGuides(canvasRect);
 
   if (point.z < -1 || point.z > 1) {
-    explodedGuides.innerHTML = "";
+    explodedGuides.innerHTML = connections;
     return;
   }
 
-  const canvasRect = renderer.domElement.getBoundingClientRect();
   const x = canvasRect.left + (point.x * 0.5 + 0.5) * canvasRect.width;
   const y = canvasRect.top + (-point.y * 0.5 + 0.5) * canvasRect.height;
   if (x < 0 || x > w || y < 0 || y > h) {
-    explodedGuides.innerHTML = "";
+    explodedGuides.innerHTML = connections;
     return;
   }
 
@@ -2612,7 +2642,7 @@ function updateExplodedLabels() {
   const startY = Math.max(0, y - 4);
   const midY = Math.min(startY, endY + 18);
 
-  explodedGuides.innerHTML =
+  explodedGuides.innerHTML = connections +
     `<polyline points="${x.toFixed(1)},${y.toFixed(1)} ${x.toFixed(1)},${midY.toFixed(1)} ${endX.toFixed(1)},${endY.toFixed(1)}" fill="none" stroke="#55d6ff" stroke-width="2" stroke-opacity=".95"/>` +
     `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="#b9efff" stroke="#0877b9" stroke-width="2"/>`;
 }
