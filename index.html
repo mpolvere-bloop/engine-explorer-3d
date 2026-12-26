@@ -774,6 +774,23 @@ throttlePivot.add(throttleShaft);
   airBox.name = "Air Filter Box";
 }
 
+// Each runner curves from the chamber into the side of the head.
+for (const piston of pistons) {
+  const x = piston.x;
+  const path = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(x, -0.18, -1.88),
+    new THREE.Vector3(x,  0.08, -1.76),
+    new THREE.Vector3(x,  0.12, -1.46),
+    new THREE.Vector3(x,  0.02, -1.10)
+  ]);
+
+  const runner = new THREE.Mesh(
+    new THREE.TubeGeometry(path, 12, 0.105, 8, false),
+    intakePlastic
+  );
+  intakeManifold.add(runner);
+}
+  
 // VALVES AND SPARK PLUGS
 
 const valves = [];
@@ -792,11 +809,11 @@ const sparkMaterial = new THREE.MeshStandardMaterial({
 });
 
 for (let i = 0; i < 4; i++) {
-  const x = pistons[i].x;
+  const x = -1.25 + i * 0.83;
 
   // Intake valve
   const intakeValve = makeCylinder(
-    x - 0.15, 1.43, -0.10,
+    x - 0.15, 1.43, 1.22,
     0.10, 0.08, valveMaterial,
     "Intake Valve " + (i + 1),
     "Opens to allow the air-fuel mixture into the cylinder.",
@@ -804,29 +821,12 @@ for (let i = 0; i < 4; i++) {
   );
 
   const intakeStem = makeCylinder(
-    intakeValve.position.x, 1.62, intakeValve.position.z,
+    x - 0.15, 1.62, 1.22,
     0.035, 0.32, metal,
     "Intake Valve Stem " + (i + 1),
     "Moves the intake valve open and closed.",
     3
   );
-
-  // Route the port through the head and end flush with the closed valve face.
-  const seat = intakeValve.position.clone().sub(cylinderHead.position);
-  seat.y += intakeValve.geometry.parameters.height / 2;
-  const runnerPath = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(x, -0.18, -1.88),
-    new THREE.Vector3(x,  0.08, -1.76),
-    new THREE.Vector3(x,  0.12, -1.46),
-    new THREE.Vector3(x,  0.02, -1.10),
-    new THREE.Vector3(seat.x, 0.02, -0.40),
-    new THREE.Vector3(seat.x, -0.05, seat.z),
-    seat
-  ]);
-  intakeManifold.add(new THREE.Mesh(
-    new THREE.TubeGeometry(runnerPath, 32, 0.09, 12, false),
-    intakePlastic
-  ));
 
   // Exhaust valve
   const exhaustValve = makeCylinder(
@@ -889,60 +889,10 @@ makeTubePart([[-2.08,-0.35,0.85],[-1.8,-0.12,0.85],[-1.35,-0.08,0.65]],0.045,rub
 // 2) COOLING SYSTEM
 makeCylinder(2.18,0.02,1.16,0.30,0.34,blueMetal,"Water Pump","Circulates coolant through the engine and radiator to control operating temperature.",2.8);
 makeCylinder(2.18,0.02,1.36,0.13,0.12,metal,"Water Pump Pulley","Transfers belt drive to the water pump shaft.",3.1);
-const thermostatHousing = makeCylinder(1.55,1.83,0.92,0.22,0.24,metal,"Thermostat Housing","Holds the thermostat, which regulates coolant flow as the engine warms up.",3.3);
+makeCylinder(1.55,1.83,0.92,0.22,0.24,metal,"Thermostat Housing","Holds the thermostat, which regulates coolant flow as the engine warms up.",3.3);
 makeCylinder(1.55,1.83,1.08,0.105,0.10,gold,"Thermostat","Opens as coolant reaches its operating temperature, allowing flow to the radiator.",3.5);
-// Cross-flow radiator with a tank at either end of the finned core.
-const radiator = makeBox(3.65,0.9,0.35,0.18,1.65,2.4,darkMetal,
-  "Radiator","Coolant crosses the core from the hot-side tank to the return tank. Air passing between the fins carries heat away.",3.7);
-const tankShape = new THREE.BoxGeometry(0.24,1.72,0.20);
-for (const z of [-1.24, 1.24]) {
-  const tank = new THREE.Mesh(tankShape, rubberMaterial);
-  tank.position.z = z;
-  radiator.add(tank);
-}
-
-const radiatorFins = new THREE.InstancedMesh(
-  new THREE.BoxGeometry(0.205,0.018,2.30), metal, 26
-);
-for (let i = 0; i < radiatorFins.count; i++) {
-  radiatorFins.setMatrixAt(i, new THREE.Matrix4().makeTranslation(0, -0.75 + i * 0.06, 0));
-}
-radiator.add(radiatorFins);
-
-const coolingFan = makeCylinder(3.39,0.90,0.35,0.14,0.12,darkMetal,
-  "Radiator Cooling Fan","Pulls air through the radiator fins. Run Engine spins the fan in this demonstration.",2.6);
-coolingFan.geometry.rotateZ(Math.PI / 2);
-const bladeShape = new THREE.BoxGeometry(0.045,0.47,0.14);
-bladeShape.rotateY(0.42);
-bladeShape.rotateX(-0.24);
-bladeShape.translate(0,0.33,0.04);
-for (let i = 0; i < 7; i++) {
-  const blade = new THREE.Mesh(bladeShape, rubberMaterial);
-  blade.rotation.x = i * Math.PI * 2 / 7;
-  coolingFan.add(blade);
-}
-
-// The fan motor is supported by a stationary bracket on the core.
-const fanBracket = new THREE.Mesh(new THREE.BoxGeometry(0.09,1.62,0.09), metal);
-fanBracket.position.x = -0.145;
-radiator.add(fanBracket);
-const fanMotor = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,0.14,24), darkMetal);
-fanMotor.rotation.z = Math.PI / 2;
-fanMotor.position.x = -0.18;
-radiator.add(fanMotor);
-
-const upperCoolantHose = makeTubePart([[1.71,1.83,0.92],[2.22,1.91,1.18],[2.85,1.69,1.67],[3.65,1.59,1.59]],0.105,rubberMaterial,
-  "Upper Coolant Hose","Carries hot coolant from the thermostat housing to the radiator inlet tank.",3.8);
-// Capture each mating point while the engine is assembled.
-const hosePath = upperCoolantHose.geometry.parameters.path;
-const upperHoseConnections = [thermostatHousing, radiator].map((portPart, end) => {
-  const hosePoint = hosePath.getPoint(end);
-  const portPoint = portPart.worldToLocal(upperCoolantHose.localToWorld(hosePoint.clone()));
-  return { portPart, hosePoint, portPoint };
-});
-
-makeTubePart([[3.65,0.20,-0.89],[3.11,-0.10,-0.86],[2.87,-0.20,0.37],[2.36,0.02,1.16]],0.095,rubberMaterial,
-  "Lower Coolant Hose","Returns cooled coolant from the opposite radiator tank to the water pump.",-2.5);
+makeTubePart([[2.18,0.16,1.16],[2.4,0.55,1.35],[2.35,1.35,1.25],[1.8,1.82,0.92]],0.105,rubberMaterial,"Upper Coolant Hose","Carries hot coolant from the engine outlet toward the radiator.",3.8);
+makeTubePart([[1.95,-0.04,1.16],[2.45,-0.42,1.45],[2.55,-0.82,1.4],[2.1,-0.95,0.85]],0.095,rubberMaterial,"Lower Coolant Hose","Returns cooled coolant from the radiator to the water pump.",-2.5);
 
 // 3) FUEL DELIVERY SYSTEM
 makeBox(0,2.12,-1.18,3.25,0.16,0.20,blueMetal,"Fuel Rail","Distributes pressurized fuel evenly to the four fuel injectors.",3.9);
@@ -959,96 +909,20 @@ makeCylinder(2.35,-0.38,0.72,0.34,0.52,metal,"Alternator","Generates electrical 
 makeCylinder(2.35,-0.38,0.99,0.17,0.10,gold,"Alternator Pulley","Receives rotational drive from the accessory belt.",-2.3);
 makeCylinder(-2.25,-0.60,0.72,0.30,0.58,darkMetal,"Starter Motor","Uses battery power to turn the crankshaft when starting the engine.",-2.1);
 makeCylinder(-2.25,-0.60,1.03,0.13,0.16,gold,"Starter Drive Gear","Engages the flywheel or ring gear to crank the engine.",-2.4);
-const ignitionHarness = new THREE.Group();
-engine.add(ignitionHarness);
-
-
-function addIgnitionWire(points, radius) {
-  const path = new THREE.CatmullRomCurve3(points);
-  ignitionHarness.add(new THREE.Mesh(
-    new THREE.TubeGeometry(path, 16, radius, 8, false), rubberMaterial
-  ));
-}
-
-const loomZ = sparkPlugs[0].position.z + 0.55;
-const loomY = sparkPlugs[0].position.y + 0.28;
-const firstX = sparkPlugs[0].position.x;
-const lastX = sparkPlugs[sparkPlugs.length - 1].position.x;
-addIgnitionWire([
-  new THREE.Vector3(firstX - 0.35, loomY - 0.16, loomZ + 0.14),
-  new THREE.Vector3(firstX - 0.10, loomY, loomZ),
-  ...sparkPlugs.map(plug => new THREE.Vector3(plug.position.x, loomY, loomZ)),
-  new THREE.Vector3(lastX + 0.08, loomY, loomZ)
-], 0.052);
-
-const ignitionCoils = sparkPlugs.map((plug, i) => {
-  const { x, y, z } = plug.position;
-  const coilY = y + plug.geometry.parameters.height / 2 + 0.12;
-  const coil = makeBox(x, coilY, z, 0.27, 0.30, 0.30, darkMetal,
-    `Ignition Coil ${i + 1}`,
-    `Receives a signal through the harness and supplies high voltage directly to spark plug ${i + 1}. The flash marks ignition.`, 3.9);
-
-  const socket = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.11, 0.12), blueMetal);
-  socket.position.set(x, coilY, z + 0.20);
-  ignitionHarness.add(socket);
-  addIgnitionWire([
-    new THREE.Vector3(x, loomY, loomZ),
-    new THREE.Vector3(x, loomY + 0.04, loomZ - 0.13),
-    new THREE.Vector3(x, coilY, z + 0.24)
-  ], 0.032);
-  return coil;
-});
-
-// Keep the inspection label and exploded-view origin on the loom.
-ignitionHarness.position.set(0, loomY, loomZ);
-for (const piece of ignitionHarness.children) piece.position.sub(ignitionHarness.position);
-registerPart(ignitionHarness, "Ignition Wiring Harness",
-  "The main loom branches into four connectors, carrying power and control signals to the ignition coils.", loomY + 1.1);
-
-// Preserve the inspection highlight and restore the current firing state on deselection.
-function setIgnitionMaterial(mesh, material) {
-  if (highlightedMaterials.has(mesh)) highlightedMaterials.set(mesh, material);
-  else mesh.material = material;
-}
-
-function setIgnition(i, firing) {
-  setIgnitionMaterial(sparkPlugs[i], firing ? sparkMaterial : gold);
-  setIgnitionMaterial(ignitionCoils[i], firing ? sparkMaterial : darkMetal);
+for (let i=0;i<4;i++) {
+  const x=-1.25+i*0.83;
+  makeBox(x,2.13,1.25,0.27,0.30,0.30,darkMetal,`Ignition Coil ${i+1}`,"Transforms low-voltage electrical power into the high voltage needed by the spark plug.",3.9);
 }
 makeCylinder(2.12,1.35,1.35,0.09,0.18,blueMetal,"Coolant Temperature Sensor","Measures coolant temperature so the engine controller can adjust operation.",3.5);
 makeCylinder(-2.12,1.35,1.35,0.09,0.18,blueMetal,"Oil Pressure Sensor","Monitors oil pressure and can trigger a warning if pressure is too low.",3.5);
 
 // 5) EXHAUST SYSTEM
-// Each runner joins the collector at a control point, in cylinder order.
-const collectorPoints = [
-  [-1.03,0.18,2.0], [-0.65,-0.08,2.12], [0.05,-0.12,2.12], [0.62,0.10,2.0]
-];
-const outletStart = [1.03, 0.28, 1.95];
-collectorPoints.push(outletStart);
-const collector = makeTubePart(collectorPoints, 0.16, exhaustMetal, "Exhaust Collector",
-  "Combines exhaust flow from all four cylinders into one outlet.", 3.8);
-const exhaustOutlet = makeTubePart([outletStart, [1.35,0.40,2.05], [1.72,0.40,2.25], [2.05,0.30,2.35]],
-  0.13, metal, "Exhaust Outlet Pipe", "Directs exhaust gases away from the collector.", 4.0);
-
-const exhaustFlowPaths = pistons.map(({ x }, i) => {
-  const valve = valves[i].exhaust.position;
-  const runner = makeTubePart([
-    [valve.x, valve.y, valve.z], [x,1.08,1.65], [x+0.08,0.55,1.88], collectorPoints[i]
-  ], 0.085, exhaustMetal, `Exhaust Runner ${i + 1}`,
-  "Carries hot exhaust gases away from an individual cylinder's exhaust port.", 3.4);
-
-  // Sample the modeled tubes downstream from this valve to the common outlet.
-  const points = runner.geometry.parameters.path.getPoints(28);
-  const collectorPath = collector.geometry.parameters.path;
-  const spans = collectorPoints.length - 1;
-  for (let step = i * 12 + 1; step <= spans * 12; step++) {
-    points.push(collectorPath.getPoint(step / (spans * 12)));
-  }
-  points.push(...exhaustOutlet.geometry.parameters.path.getPoints(28).slice(1));
-  const route = new THREE.CatmullRomCurve3(points);
-  route.arcLengthDivisions = 400;
-  return route;
-});
+for (let i=0;i<4;i++) {
+  const x=-1.25+i*0.83;
+  makeTubePart([[x,1.42,1.34],[x,1.08,1.65],[x+0.08,0.55,1.88],[x+0.22,0.18,2.0]],0.085,exhaustMetal,`Exhaust Runner ${i+1}`,"Carries hot exhaust gases away from an individual cylinder's exhaust port.",3.4);
+}
+makeTubePart([[-1.03,0.18,2.0],[-0.65,-0.08,2.12],[0.05,-0.12,2.12],[0.62,0.10,2.0],[1.03,0.28,1.95]],0.16,exhaustMetal,"Exhaust Collector","Combines exhaust flow from all four cylinders into one outlet.",3.8);
+makeTubePart([[1.03,0.28,1.95],[1.35,0.40,2.05],[1.72,0.40,2.25],[2.05,0.30,2.35]],0.13,metal,"Exhaust Outlet Pipe","Directs exhaust gases away from the exhaust manifold toward the catalyst and exhaust system.",4.0);
 makeCylinder(0.65,-0.10,2.15,0.075,0.30,gold,"Oxygen Sensor 1","Measures oxygen in the exhaust before the catalytic converter to help control the air-fuel mixture.",3.6);
 makeCylinder(1.75,0.35,2.25,0.075,0.30,gold,"Oxygen Sensor 2","Monitors exhaust after the catalyst to help check catalytic-converter performance.",3.9);
 
@@ -1108,80 +982,6 @@ makeBox(-1.35,-0.82,1.28,0.48,0.22,0.42,metal,"Left Engine Mount Bracket",
 makeBox(1.35,-0.82,1.28,0.48,0.22,0.42,metal,"Right Engine Mount Bracket",
   "Attaches the opposite engine mount to the engine block and helps control engine movement.",-2.6);
 
-// Peripheral assemblies for a representative transverse gasoline inline-four.
-function fitBox(parent, x, y, z, width, height, depth, material) {
-  const detail = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
-  detail.position.set(x, y, z);
-  parent.add(detail);
-}
-
-const batteryCase = makeBox(-3.00,0.68,1.85,1.00,0.72,0.74,darkMetal,"12 V Battery",
-  "Supplies power for starting and supports the vehicle electrical system.",2.5);
-fitBox(batteryCase,0,0.35,0,1.03,0.08,0.77,rubberMaterial);
-makeCylinder(-3.33,1.09,1.85,0.085,0.14,red,"Positive Battery Terminal",
-  "Connects battery positive to the power distribution and starter circuits.",3.0);
-makeCylinder(-2.67,1.09,1.85,0.085,0.14,metal,"Negative Battery Terminal",
-  "Connects the negative battery post to the ground circuit.",3.0);
-makeTubePart([[-2.67,1.09,1.85],[-2.55,0.69,1.52],[-2.36,0.08,1.12],[-1.78,0.05,0.90]],0.045,rubberMaterial,
-  "Engine Ground Strap","Provides a return path between the engine and battery negative.",2.8);
-const fuseCase = makeBox(-3.00,0.70,0.68,0.85,0.42,0.68,rubberMaterial,"Fuse and Relay Box",
-  "Distributes battery power to protected circuits. Fuses protect wiring and relays switch higher-current loads.",2.7);
-fitBox(fuseCase,0,0.23,0,0.88,0.08,0.71,darkMetal);
-makeTubePart([[-3.33,1.09,1.85],[-3.48,1.03,1.50],[-3.46,0.79,1.15],[-3.30,0.77,0.98]],0.04,red,
-  "Battery Distribution Cable","Feeds battery power to the fuse and relay box.",2.9);
-makeTubePart([[-3.33,1.09,1.85],[-3.56,0.54,1.72],[-3.30,-0.34,1.42],[-2.43,-0.59,0.76]],0.052,red,
-  "Starter Supply Cable","Carries battery power to the starter assembly.",2.7);
-const engineController = makeBox(-3.04,0.72,-0.24,0.76,0.19,0.60,metal,"Engine Control Module",
-  "Uses sensor inputs to control injection, ignition and other engine functions.",2.6);
-for (let i = 0; i < 7; i++) fitBox(engineController,-0.27+i*0.09,0.12,0,0.035,0.08,0.48,darkMetal);
-fitBox(engineController,0,0,0.32,0.51,0.15,0.12,rubberMaterial);
-
-const reservoirPlastic = new THREE.MeshStandardMaterial({color:0xd8e3d5,roughness:0.42});
-const expansionTank = makeBox(3.05,1.10,-1.72,0.70,0.60,0.58,reservoirPlastic,"Coolant Expansion Tank",
-  "Provides space for coolant expansion and a place to check the coolant level.",3.2);
-fitBox(expansionTank,0,0.10,0.295,0.32,0.02,0.015,darkMetal);
-makeCylinder(3.05,1.46,-1.72,0.12,0.12,darkMetal,"Coolant Pressure Cap",
-  "Seals the expansion tank and regulates cooling-system pressure.",3.6);
-makeTubePart([[3.34,1.28,-1.72],[3.52,1.39,-1.64],[3.56,1.54,-1.20],[3.65,1.57,-0.89]],0.035,rubberMaterial,
-  "Coolant Vent Hose","Links the radiator high point to the expansion tank.",3.5);
-makeBox(-3.16,0.54,-1.55,0.64,0.75,0.58,reservoirPlastic,"Washer Fluid Reservoir",
-  "Stores cleaning fluid for the windshield washers.",2.5);
-makeCylinder(-3.16,0.95,-1.55,0.13,0.08,blueMetal,"Washer Filler Cap",
-  "Marks and covers the washer-fluid fill opening.",2.9);
-makeCylinder(-2.84,0.32,-1.55,0.095,0.25,darkMetal,"Windshield Washer Pump",
-  "Draws fluid from the reservoir and sends it toward the washer nozzles.",2.3);
-
-const booster = makeCylinder(-1.35,1.24,-2.78,0.50,0.29,darkMetal,"Brake Booster",
-  "Assists the force applied at the brake pedal. Its output operates the master cylinder.",3.4);
-booster.geometry.rotateX(Math.PI / 2);
-const master = makeCylinder(-1.35,1.24,-3.17,0.13,0.56,metal,"Brake Master Cylinder",
-  "Converts assisted pedal movement into hydraulic pressure for the brake circuits.",3.2);
-master.geometry.rotateX(Math.PI / 2);
-makeBox(-1.35,1.47,-3.19,0.37,0.30,0.45,reservoirPlastic,"Brake Fluid Reservoir",
-  "Supplies brake fluid to the master cylinder.",3.5);
-makeCylinder(-1.35,1.65,-3.19,0.10,0.07,darkMetal,"Brake Reservoir Cap",
-  "Closes the brake fluid reservoir.",3.8);
-const absUnit = makeBox(-2.25,0.95,-2.84,0.46,0.40,0.40,metal,"ABS Hydraulic Unit",
-  "Modulates brake pressure in individual circuits during anti-lock braking.",2.9);
-fitBox(absUnit,-0.26,0,0,0.16,0.34,0.36,rubberMaterial);
-for (let i = 0; i < 2; i++) {
-  const z = -3.07 - i*0.19;
-  makeTubePart([[-1.46,1.24,z],[-1.68,1.21,z],[-1.93,1.27,z],[-2.16-i*0.15,1.14,-2.84]],0.024,metal,
-    `Brake Hard Line ${i+1}`,"Carries hydraulic pressure from the master cylinder to the ABS unit.",3.1);
-}
-
-const condenser = makeBox(3.91,0.90,0.35,0.11,1.51,2.21,metal,"A/C Condenser",
-  "Releases refrigerant heat to outside air. It sits on the incoming-air side of the radiator.",3.9);
-for (let i = 0; i < 16; i++) fitBox(condenser,0.060,-0.68+i*0.09,0,0.018,0.033,2.14,darkMetal);
-const compressor = makeCylinder(2.17,-0.53,-0.69,0.28,0.64,metal,"A/C Compressor",
-  "Pressurizes refrigerant vapor and sends it to the condenser.",-2.4);
-compressor.geometry.rotateZ(Math.PI / 2);
-const acPulley = makeCylinder(2.54,-0.53,-0.69,0.24,0.10,darkMetal,"A/C Compressor Pulley",
-  "Drive pulley for this example of a belt-driven air-conditioning compressor.",-2.6);
-acPulley.geometry.rotateZ(Math.PI / 2);
-makeTubePart([[2.09,-0.32,-0.69],[2.43,-0.22,-1.00],[3.10,0.07,-1.10],[3.90,0.35,-0.73]],0.045,metal,
-  "A/C Discharge Line","Carries hot, high-pressure refrigerant from the compressor to the condenser.",2.5);
-
 // AIR AND FUEL PARTICLES
 
 const fuelParticles = [];
@@ -1199,7 +999,7 @@ const fuelMaterial = new THREE.MeshStandardMaterial({
 });
 
 for (let i = 0; i < 4; i++) {
-  const valve = valves[i].intake;
+  const x = -1.25 + i * 0.83;
 
   for (let j = 0; j < 15; j++) {
     const particle = new THREE.Mesh(
@@ -1207,27 +1007,17 @@ for (let i = 0; i < 4; i++) {
       fuelMaterial
     );
 
-    particle.position.copy(valve.position);
+    particle.position.set(x, 1.4, 0);
     particle.visible = false;
 
     engine.add(particle);
 
     fuelParticles.push({
       mesh: particle,
-      valve,
+      x: x,
       offset: j / 15
     });
   }
-}
-
-function positionIntakeParticle(particle, progress) {
-  const inlet = particle.valve.position;
-  const spread = 0.10 * progress;
-  particle.mesh.position.set(
-    inlet.x + Math.sin(progress * 10) * spread,
-    inlet.y - progress * 0.8,
-    inlet.z + Math.cos(progress * 8) * spread
-  );
 }
 
 // COMBUSTION EFFECTS
@@ -1278,7 +1068,7 @@ const exhaustMaterial =
 
 for (let i = 0; i < 4; i++) {
 
-  const path = exhaustFlowPaths[i];
+  const x = -1.25 + i * 0.83;
 
   for (let j = 0; j < 15; j++) {
 
@@ -1287,14 +1077,14 @@ for (let i = 0; i < 4; i++) {
       exhaustMaterial
     );
 
-    path.getPointAt(0, particle.position);
+    particle.position.set(x, 1.4, 1.22);
     particle.visible = false;
 
     engine.add(particle);
 
     exhaustParticles.push({
       mesh: particle,
-      cylinder: i,
+      x: x,
       offset: j / 15
     });
   }
@@ -1742,7 +1532,11 @@ function showLesson(stageName) {
     v.exhaustStem.position.y = exhaustOpen ? 1.49 : 1.62;
   });
 
-  sparkPlugs.forEach((_, i) => setIgnition(i, stageName === "power"));
+sparkPlugs.forEach((plug) => {
+  plug.material = stageName === "power"
+    ? sparkMaterial
+    : gold;
+});
 
   crankGroup.rotation.set(0, 0, 0);
 }
@@ -1809,7 +1603,6 @@ const cycleStages = [
 
 function stopLessonCycle() {
   cycleTimer = null;
-  sparkPlugs.forEach((_, i) => setIgnition(i, false));
 }
 
 document.getElementById("playCycle").onclick = () => {
@@ -1937,12 +1730,165 @@ for (const [x, y, z, radius] of [[2.35, -0.38, 1.055, 0.19], [2.18, 0.02, 1.425,
   engine.add(ring);
 }
 
+// REALISM UPGRADE — cast surfaces, gasket edges, fasteners and valve hardware.
+// These are visual details attached to the engine assembly; the main selectable
+// components and all existing lessons, animation and disassembly controls remain intact.
+const realismMetal = new THREE.MeshStandardMaterial({
+  color: 0x9aa6ad, metalness: 0.68, roughness: 0.34
+});
+const machinedSteel = new THREE.MeshStandardMaterial({
+  color: 0xc4cbd0, metalness: 0.86, roughness: 0.22
+});
+const darkRecess = new THREE.MeshStandardMaterial({
+  color: 0x171e24, metalness: 0.24, roughness: 0.82
+});
+const gasketMaterial = new THREE.MeshStandardMaterial({
+  color: 0x282d31, metalness: 0.12, roughness: 0.94
+});
+const springSteel = new THREE.MeshStandardMaterial({
+  color: 0x78838b, metalness: 0.9, roughness: 0.25
+});
+const bronzeWear = new THREE.MeshStandardMaterial({
+  color: 0x806044, metalness: 0.7, roughness: 0.42
+});
+
+function addDetailMesh(geometry, material, position, rotation) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(position[0], position[1], position[2]);
+  if (rotation) mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  engine.add(mesh);
+  return mesh;
+}
+
+// Continuous head gasket seam and machined block/head mating edge.
+addDetailMesh(new THREE.BoxGeometry(3.66, 0.035, 2.12), gasketMaterial, [0, 1.455, 0]);
+addDetailMesh(new THREE.BoxGeometry(3.72, 0.018, 2.16), machinedSteel, [0, 1.475, 0]);
+
+// Cast reinforcement ribs on both long faces of the block.
+for (const z of [-1.115, 1.115]) {
+  for (let i = 0; i < 7; i++) {
+    const x = -1.42 + i * 0.47;
+    addDetailMesh(
+      new THREE.BoxGeometry(0.075, 0.92, 0.055), realismMetal,
+      [x, -0.13, z], [0, 0, -0.08]
+    );
+  }
+  // Lower crankcase flange bolts.
+  for (let i = 0; i < 8; i++) {
+    const x = -1.48 + i * 0.42;
+    addDetailMesh(new THREE.CylinderGeometry(0.043, 0.043, 0.035, 6), machinedSteel,
+      [x, -0.49, z * 1.012], [Math.PI / 2, 0, 0]);
+  }
+}
+
+// Oil-pan pressed ribs, drain plug and sealing washer.
+for (let i = 0; i < 6; i++) {
+  addDetailMesh(new THREE.BoxGeometry(0.055, 0.018, 1.48), darkDetail,
+    [-1.18 + i * 0.47, -1.195, 0]);
+}
+addDetailMesh(new THREE.CylinderGeometry(0.105, 0.105, 0.075, 12), machinedSteel,
+  [1.15, -1.215, 0.78], [Math.PI / 2, 0, 0]);
+addDetailMesh(new THREE.CylinderGeometry(0.067, 0.067, 0.09, 6), bronzeWear,
+  [1.15, -1.215, 0.83], [Math.PI / 2, 0, 0]);
+
+// Valve springs: helical spring geometry around each valve stem.
+function makeValveSpring(x, z) {
+  const points = [];
+  const turns = 5.5;
+  const steps = 88;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const a = t * turns * Math.PI * 2;
+    const r = 0.061;
+    points.push(new THREE.Vector3(
+      x + Math.cos(a) * r,
+      1.68 + t * 0.29,
+      z + Math.sin(a) * r
+    ));
+  }
+  const curve = new THREE.CatmullRomCurve3(points);
+  const spring = new THREE.Mesh(new THREE.TubeGeometry(curve, 100, 0.012, 6, false), springSteel);
+  engine.add(spring);
+  addDetailMesh(new THREE.CylinderGeometry(0.079, 0.079, 0.035, 24), darkRecess,
+    [x, 1.67, z]);
+  addDetailMesh(new THREE.CylinderGeometry(0.073, 0.073, 0.025, 24), machinedSteel,
+    [x, 1.975, z]);
+}
+for (let i = 0; i < 4; i++) {
+  const x = -1.25 + i * 0.83;
+  makeValveSpring(x - 0.15, 1.22);
+  makeValveSpring(x + 0.15, 1.22);
+}
+
+// Camshaft bearing caps and their paired cap bolts.
+for (const z of [0.48, -0.38]) {
+  for (let i = 0; i < 5; i++) {
+    const x = -1.42 + i * 0.71;
+    addDetailMesh(new THREE.BoxGeometry(0.34, 0.16, 0.25), realismMetal,
+      [x, 2.34, z]);
+    for (const side of [-1, 1]) {
+      addDetailMesh(new THREE.CylinderGeometry(0.027, 0.027, 0.035, 6), machinedSteel,
+        [x + side * 0.115, 2.43, z + 0.09]);
+    }
+  }
+}
+
+// Cylinder deck bore lips and dark inner bore rings give the open block more depth.
+for (let i = 0; i < 4; i++) {
+  const x = -1.25 + i * 0.83;
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.315, 0.022, 8, 40), machinedSteel);
+  lip.position.set(x, 1.485, 0);
+  lip.rotation.x = Math.PI / 2;
+  engine.add(lip);
+  const recess = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.012, 6, 36), darkRecess);
+  recess.position.set(x, 1.49, 0);
+  recess.rotation.x = Math.PI / 2;
+  engine.add(recess);
+}
+
+// Realistic head fasteners, spark-plug wells and injector rail clamps.
+for (let i = 0; i < 6; i++) {
+  const x = -1.48 + i * 0.59;
+  for (const z of [-0.98, 0.98]) {
+    addDetailMesh(new THREE.CylinderGeometry(0.047, 0.047, 0.045, 6), machinedSteel,
+      [x, 1.855, z]);
+    addDetailMesh(new THREE.CylinderGeometry(0.018, 0.018, 0.008, 6), darkRecess,
+      [x, 1.88, z]);
+  }
+}
+for (let i = 0; i < 4; i++) {
+  const x = -1.25 + i * 0.83;
+  addDetailMesh(new THREE.CylinderGeometry(0.105, 0.105, 0.035, 24), darkRecess,
+    [x, 1.82, 1.22]);
+  addDetailMesh(new THREE.CylinderGeometry(0.082, 0.082, 0.025, 12), machinedSteel,
+    [x, 1.845, 1.22]);
+  addDetailMesh(new THREE.BoxGeometry(0.08, 0.07, 0.06), machinedSteel,
+    [x, 2.22, -1.18]);
+}
+
+// Small casting plugs and machined inspection bosses on the side face.
+for (const y of [-0.35, 0.05, 0.45]) {
+  addDetailMesh(new THREE.CylinderGeometry(0.075, 0.075, 0.035, 12), bronzeWear,
+    [1.865, y, 0.72], [0, 0, Math.PI / 2]);
+  addDetailMesh(new THREE.CylinderGeometry(0.038, 0.038, 0.04, 6), darkRecess,
+    [1.89, y, 0.72], [0, 0, Math.PI / 2]);
+}
+
+// Accessory pulley grooves: fine concentric ribs catch highlights as the engine turns.
+for (const [x, y, z, radius] of [[2.18, -0.70, 1.30, 0.30], [2.18, 0.25, 1.30, 0.16], [1.72, 0.78, 1.30, 0.13]]) {
+  for (let j = 0; j < 3; j++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(radius - j * 0.035, 0.009, 6, 36), machinedSteel);
+    ring.position.set(x, y, z + 0.085);
+    engine.add(ring);
+  }
+}
+
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 
 let selectedObject = null;
-let labelAnchor = null;
-const projectedAnchor = new THREE.Vector3();
 let originalMaterial = null;
 
 const highlightedMaterials = new Map();
@@ -1972,7 +1918,6 @@ function clearSelection() {
   clearComponentHighlight();
   
   selectedObject = null;
-  labelAnchor = null;
   originalMaterial = null;
 
   document.getElementById("partName").textContent =
@@ -1987,40 +1932,6 @@ function clearSelection() {
 
 // UPDATE PART POSITIONS
 
-
-// Offsets are relative to the assembled model. Side-mounted components
-// separate along their mounting side; the head and internals lift in layers.
-function explodedOffset(part) {
-  const { name, originalPosition: home, explodedY } = part.userData;
-  const lift = (explodedY - home.y) * 1.45;
-  switch (name) {
-    case "Left Engine Wall": return [-1.1, 0, 0];
-    case "Right Engine Wall": return [1.1, 0, 0];
-    case "Front Engine Wall": return [0, 0, -1.1];
-    case "Rear Engine Wall": return [0, 0, 1.1];
-    case "Exhaust Collector": return [0, 1.15, 2.35];
-    case "Exhaust Outlet Pipe": return [1.25, 1.15, 2.8];
-    case "Radiator": return [2.4, 0, 0];
-    case "Radiator Cooling Fan": return [1.2, 0, 0];
-    case "Upper Coolant Hose": return [1.2, 1.6, 0.65];
-    case "Lower Coolant Hose": return [1.2, -1.1, -0.45];
-  }
-  if (name.startsWith("Exhaust Runner ")) {
-    const cylinder = Number(name.split(" ").pop());
-    return [(cylinder - 2.5) * 0.48, 1.55, 1.05];
-  }
-  if (name.startsWith("Oxygen Sensor ")) return [0.45, 2.2, 2.7];
-
-  // Tubes can have an origin at (0,0,0) even when their geometry is
-  // on the outside of the engine. Use their actual assembled location.
-  const center = home.clone();
-  if (part.parent === engine && part.geometry) {
-    if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
-    part.geometry.boundingBox.getCenter(center).multiply(part.scale)
-      .applyQuaternion(part.quaternion).add(home);
-  }
-  return [center.x * 0.48, lift, center.z * 0.72];
-}
 
 function updatePartPosition(part) {
   const home = part.userData.originalPosition;
@@ -2053,17 +1964,9 @@ function updatePartPosition(part) {
     delete part.userData.originalParent;
   }
 
-  part.position.copy(home);
-  if (removed) part.position.x += 4;
-  if (exploded) {
-    const [dx, dy, dz] = explodedOffset(part);
-    part.position.x += dx;
-    part.position.y += dy;
-    part.position.z += dz;
-  }
-  if (part === cylinderHead) {
-    intakeManifold.position.z = exploded ? -1.15 : 0;
-  }
+  part.position.x = home.x + (removed ? 4 : 0);
+  part.position.y = exploded ? home.y + (part.userData.explodedY - home.y) * 1.45 : home.y;
+  part.position.z = home.z;
 }
 
 // EXPLODED VIEW — opens a dedicated full-screen inspection workspace.
@@ -2271,7 +2174,9 @@ document.getElementById("lessonTitle").textContent = "Ready to start";
 document.getElementById("lessonDescription").textContent =
   "Open Learning Controls and tap Play Cycle to start with intake.";
 
-  sparkPlugs.forEach((_, i) => setIgnition(i, false));
+sparkPlugs.forEach(plug => {
+  plug.material = gold;
+});
 
   parts.forEach(part => {
     part.userData.removed = false;
@@ -2373,12 +2278,7 @@ if (guidedReassemblyActive) {
             return;
             }
 
-  labelAnchor = {
-    part: selectedObject,
-    mesh: hit.object,
-    localPoint: hit.object.worldToLocal(hit.point.clone())
-  };
-  highlightComponent(selectedObject);
+            highlightComponent(selectedObject);
 
   document.getElementById("partName").textContent =
     selectedObject.userData.name;
@@ -2395,14 +2295,10 @@ const partsDrawer = document.getElementById("partsDrawer");
 const partsToggle = document.getElementById("partsToggle");
 const partsSearch = document.getElementById("partsSearch");
 const catalogGroups = [
-  ["Battery & Power Distribution", /Battery|Ground Strap|Fuse and Relay|Starter Supply Cable|Engine Control Module/],
-  ["Brake System", /Brake |ABS Hydraulic/],
-  ["Windshield Washers", /Washer/],
-  ["Air Conditioning", /^A\/C /],
   ["Lubrication System", /Oil Pan|Oil Pump|Oil Pickup|Oil Filter|Oil Feed/],
-  ["Cooling System", /Water Pump|Thermostat|Coolant Hose|Radiator|Coolant Expansion|Coolant Pressure Cap|Coolant Vent/],
+  ["Cooling System", /Water Pump|Thermostat|Coolant Hose/],
   ["Fuel System", /Fuel Rail|Fuel Injector|Injector Connector|Fuel Supply|Fuel Pressure/],
-  ["Electrical & Ignition", /Alternator|Starter Motor|Starter Drive Gear|Ignition|Spark Plug|Temperature Sensor|Pressure Sensor/],
+  ["Electrical & Ignition", /Alternator|Starter|Ignition Coil|Temperature Sensor|Pressure Sensor/],
   ["Exhaust System", /Exhaust Runner|Exhaust Collector|Exhaust Outlet|Oxygen Sensor/],
   ["Valve Train & Timing", /Camshaft|Camshaft Lobe|Sprocket|Timing Chain|Crankshaft Timing/],
   ["Accessory Drive & Service Parts", /Crankshaft Pulley|Tensioner|Idler Pulley|Serpentine Belt|Oil Filler|Dipstick|Engine Mount/]
@@ -2540,9 +2436,7 @@ document.getElementById("xray").onclick = () => {
   (
     name.includes("block") ||
     name.includes("wall") ||
-    name.includes("cylinder") ||
-    name.startsWith("exhaust runner") ||
-    name === "exhaust collector" || name === "exhaust outlet pipe"
+    name.includes("cylinder")
   );
 
     if (!isCasing) return;
@@ -2604,39 +2498,6 @@ function updatePistonReadout() {
 const clock = new THREE.Clock();
 
 
-// Catalog and guided selections have no tap point. Use a vertex on the part.
-function findLabelAnchor(part) {
-  let anchor = null;
-  part.traverseVisible(mesh => {
-    if (anchor || !mesh.isMesh) return;
-    const positions = mesh.geometry.getAttribute("position");
-    if (!positions?.count) return;
-    anchor = { part, mesh, localPoint: new THREE.Vector3().fromBufferAttribute(positions, 0) };
-  });
-  return anchor;
-}
-
-const guideStart = new THREE.Vector3();
-const guideEnd = new THREE.Vector3();
-
-function upperHoseGuides(canvasRect) {
-  if (selectedObject !== upperCoolantHose) return "";
-  let guides = "";
-  for (const { portPart, hosePoint, portPoint } of upperHoseConnections) {
-    if (portPart.userData.removed || !portPart.visible) continue;
-    upperCoolantHose.localToWorld(guideStart.copy(hosePoint)).project(camera);
-    portPart.localToWorld(guideEnd.copy(portPoint)).project(camera);
-    if ([guideStart, guideEnd].some(p => p.z < -1 || p.z > 1)) continue;
-
-    const x1 = canvasRect.left + (1 + guideStart.x) * canvasRect.width / 2;
-    const y1 = canvasRect.top + (1 - guideStart.y) * canvasRect.height / 2;
-    const x2 = canvasRect.left + (1 + guideEnd.x) * canvasRect.width / 2;
-    const y2 = canvasRect.top + (1 - guideEnd.y) * canvasRect.height / 2;
-    guides += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffcd70" stroke-width="2" stroke-dasharray="4 3"/><circle cx="${x2}" cy="${y2}" r="3" fill="#ffcd70" stroke="#553900"/>`;
-  }
-  return guides;
-}
-
 function updateExplodedLabels() {
   if (!exploded) return;
 
@@ -2654,27 +2515,19 @@ function updateExplodedLabels() {
 
   explodedSelectedLabel.textContent = selectedObject.userData.name || "Selected component";
 
-  if (labelAnchor?.part !== selectedObject) labelAnchor = findLabelAnchor(selectedObject);
-  if (!labelAnchor) {
+  const point = new THREE.Vector3();
+  selectedObject.getWorldPosition(point);
+  point.project(camera);
+
+  if (point.z < -1 || point.z > 1) {
     explodedGuides.innerHTML = "";
     return;
   }
 
-  const point = labelAnchor.mesh.localToWorld(projectedAnchor.copy(labelAnchor.localPoint));
-  camera.updateWorldMatrix(true, false);
-  point.project(camera);
-  const canvasRect = renderer.domElement.getBoundingClientRect();
-  const connections = upperHoseGuides(canvasRect);
-
-  if (point.z < -1 || point.z > 1) {
-    explodedGuides.innerHTML = connections;
-    return;
-  }
-
-  const x = canvasRect.left + (point.x * 0.5 + 0.5) * canvasRect.width;
-  const y = canvasRect.top + (-point.y * 0.5 + 0.5) * canvasRect.height;
+  const x = (point.x * 0.5 + 0.5) * w;
+  const y = (-point.y * 0.5 + 0.5) * h;
   if (x < 0 || x > w || y < 0 || y > h) {
-    explodedGuides.innerHTML = connections;
+    explodedGuides.innerHTML = "";
     return;
   }
 
@@ -2684,7 +2537,7 @@ function updateExplodedLabels() {
   const startY = Math.max(0, y - 4);
   const midY = Math.min(startY, endY + 18);
 
-  explodedGuides.innerHTML = connections +
+  explodedGuides.innerHTML =
     `<polyline points="${x.toFixed(1)},${y.toFixed(1)} ${x.toFixed(1)},${midY.toFixed(1)} ${endX.toFixed(1)},${endY.toFixed(1)}" fill="none" stroke="#55d6ff" stroke-width="2" stroke-opacity=".95"/>` +
     `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="#b9efff" stroke="#0877b9" stroke-width="2"/>`;
 }
@@ -2699,15 +2552,11 @@ function animate() {
   const delta = Math.min(clock.getDelta(),0.05);
 
   if (running) {
-    coolingFan.rotation.x += delta * 9;
     engineAngle += delta * engineSpeed;
 
     // Four pistons move in repeating phases.
     pistons.forEach((p,i) => {
       const angle = engineAngle + p.phase;
-
-      const stroke = (engineAngle / Math.PI + cylinderOffsets[i] + 2) % 4;
-      setIgnition(i, stroke >= 2 && stroke < 2.15);
 
       const travel = Math.cos(angle);
 
@@ -2783,7 +2632,14 @@ function animate() {
       const progress =
         (lessonNow() / 1500 + p.offset) % 1;
 
-      positionIntakeParticle(p, progress);
+      p.mesh.position.x =
+        p.x + Math.sin(progress * 10) * 0.12;
+
+      p.mesh.position.y =
+        1.4 - progress * 0.9;
+
+      p.mesh.position.z =
+        0.15 + Math.cos(progress * 8) * 0.12;
     }
   });
 
@@ -2817,16 +2673,35 @@ function animate() {
 
   // ANIMATE EXHAUST GAS PARTICLES
 
-  const exhaustCycleActive = cycleTimer !== null && !exploded && !running;
-  const exhaustProgress = exhaustCycleActive ? (lessonNow() - cycleStart) / 2000 : 0;
-  for (const particle of exhaustParticles) {
-    const offset = realisticMode ? cylinderOffsets[particle.cylinder] : 0;
-    particle.mesh.visible = exhaustCycleActive && (cycleIndex + offset) % 4 === 3;
-    if (particle.mesh.visible) {
-      const flow = (exhaustProgress + particle.offset) % 1;
-      exhaustFlowPaths[particle.cylinder].getPointAt(flow, particle.mesh.position);
+  const exhaustActive =
+    cycleTimer !== null &&
+    cycleIndex === 3 &&
+    !exploded &&
+    !running;
+
+  exhaustParticles.forEach((p) => {
+
+    p.mesh.visible = exhaustActive;
+
+    if (exhaustActive) {
+
+      const progress =
+        (lessonNow() / 1800 + p.offset) % 1;
+
+      p.mesh.position.x =
+        p.x + 0.15 + Math.sin(progress * 10) * 0.12;
+
+      p.mesh.position.y =
+        1.43 + progress * 1.1;
+
+      p.mesh.position.z =
+        1.22 + progress * 0.3;
+
+      p.mesh.scale.setScalar(
+        0.6 + progress * 1.4
+      );
     }
-  }
+  });
 
   // REALISTIC PISTON ANIMATION
 
@@ -2888,7 +2763,10 @@ function animate() {
       v.exhaustStem.position.y =
         exhaustOpen ? 1.49 : 1.62;
 
-      setIgnition(i, stage === 2 && progress < 0.15);
+      sparkPlugs[i].material =
+        stage === 2 && progress < 0.15
+          ? sparkMaterial
+          : gold;
     });
 
     // REALISTIC CYLINDER EFFECTS
@@ -2906,7 +2784,13 @@ function animate() {
 
         const flow = (progress + p.offset) % 1;
 
-        positionIntakeParticle(p, flow);
+        p.mesh.position.x =
+          p.x + Math.sin(flow * 10) * 0.12;
+
+        p.mesh.position.y = 1.4 - flow * 0.9;
+
+        p.mesh.position.z =
+          0.15 + Math.cos(flow * 8) * 0.12;
       }
     });
 
@@ -2927,6 +2811,31 @@ function animate() {
           0.9 * (1 - progress);
       }
     });
+
+    exhaustParticles.forEach((p, index) => {
+
+      const cylinder = Math.floor(index / 15);
+
+      const stage =
+        (cycleIndex + cylinderOffsets[cylinder]) % 4;
+
+      p.mesh.visible = stage === 3;
+
+      if (p.mesh.visible) {
+
+        const flow = (progress + p.offset) % 1;
+
+        p.mesh.position.x =
+          p.x + 0.15 + Math.sin(flow * 10) * 0.12;
+
+        p.mesh.position.y = 1.43 + flow * 1.1;
+
+        p.mesh.position.z = 1.22 + flow * 0.3;
+
+        p.mesh.scale.setScalar(0.6 + flow * 1.4);
+      }
+    });
+
 
     crankGroup.rotation.x = crankAngle;
   }
