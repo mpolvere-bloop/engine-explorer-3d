@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Engine Explorer 3D</title>
+<title>Engine Explorer 3D — Realism Upgrade 2</title>
 
 <style>
 * { box-sizing: border-box; }
@@ -1884,6 +1884,102 @@ for (const [x, y, z, radius] of [[2.18, -0.70, 1.30, 0.30], [2.18, 0.25, 1.30, 0
     engine.add(ring);
   }
 }
+
+// REALISM UPGRADE 2 — functional-looking machined internals and cast surfaces.
+// These details are attached to their parent assemblies so they follow animation,
+// selection, exploded-view movement and removal wherever the parent supports it.
+const pistonAlloy = new THREE.MeshStandardMaterial({color:0xc5cbd0, metalness:0.82, roughness:0.24});
+const ringSteel = new THREE.MeshStandardMaterial({color:0x343a40, metalness:0.88, roughness:0.2});
+const boreSteel = new THREE.MeshStandardMaterial({color:0x68737b, metalness:0.9, roughness:0.22});
+const casting = new THREE.MeshStandardMaterial({color:0x68747c, metalness:0.58, roughness:0.78});
+const castingDark = new THREE.MeshStandardMaterial({color:0x303a42, metalness:0.5, roughness:0.82});
+
+function addRing(parent, radius, tube, y, material, segments=48) {
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(radius,tube,8,segments),material);
+  ring.rotation.x = Math.PI/2;
+  ring.position.y = y;
+  parent.add(ring);
+  return ring;
+}
+
+// Piston ring packs, crown dish, skirt reliefs and wrist pins on all four pistons.
+pistons.forEach((p,i) => {
+  const body = p.mesh;
+  addRing(body,0.265,0.018,0.075,ringSteel);
+  addRing(body,0.265,0.014,0.035,ringSteel);
+  addRing(body,0.263,0.012,-0.005,ringSteel);
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.235,0.255,0.018,48),pistonAlloy);
+  crown.position.y=0.125; body.add(crown);
+  const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.115,0.115,0.006,40),ringSteel);
+  dish.position.y=0.137; body.add(dish);
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,0.48,32),boreSteel);
+  pin.rotation.x=Math.PI/2; pin.position.set(0,-0.035,0); body.add(pin);
+  for (const side of [-1,1]) {
+    const boss = new THREE.Mesh(new THREE.CylinderGeometry(0.105,0.105,0.055,32),pistonAlloy);
+    boss.rotation.x=Math.PI/2; boss.position.set(0,-0.035,side*0.12); body.add(boss);
+    const relief = new THREE.Mesh(new THREE.BoxGeometry(0.12,0.10,0.012),ringSteel);
+    relief.position.set(side*0.205,-0.035,0); body.add(relief);
+  }
+});
+
+// Machined cylinder-liner lips and dark bore inserts make the block openings legible.
+for (let i=0;i<4;i++) {
+  const x=-1.25+i*0.83;
+  const liner = new THREE.Mesh(new THREE.CylinderGeometry(0.322,0.322,1.04,48,1,true),boreSteel);
+  liner.position.set(x,0.84,0); engine.add(liner);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.333,0.026,10,48),pistonAlloy);
+  lip.rotation.x=Math.PI/2; lip.position.set(x,1.445,0); engine.add(lip);
+  const boreShadow = new THREE.Mesh(new THREE.CircleGeometry(0.30,48),castingDark);
+  boreShadow.rotation.x=-Math.PI/2; boreShadow.position.set(x,1.438,0); engine.add(boreShadow);
+}
+
+// Cast block ribs, machined deck edge, and perimeter fasteners.
+for (let i=0;i<9;i++) {
+  const x=-1.48+i*0.37;
+  for (const z of [-1.12,1.12]) {
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.075,0.92,0.12),casting);
+    rib.position.set(x,0.08,z); engine.add(rib);
+  }
+}
+for (const x of [-1.45,-0.72,0,0.72,1.45]) {
+  for (const z of [-0.82,0.82]) {
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,0.035,6),pistonAlloy);
+    bolt.rotation.x=Math.PI/2; bolt.position.set(x,1.47,z); engine.add(bolt);
+  }
+}
+
+// Valve spring coils and retainers: separate helical geometry around each valve stem.
+valves.forEach((v) => {
+  [v.intakeStem,v.exhaustStem].forEach((stem) => {
+    const turns=6, pts=[];
+    for(let j=0;j<=turns*12;j++) {
+      const t=j/(turns*12), a=t*turns*Math.PI*2;
+      pts.push(new THREE.Vector3(Math.cos(a)*0.062,-0.105+t*0.21,Math.sin(a)*0.062));
+    }
+    const coilPath=new THREE.CatmullRomCurve3(pts);
+    const coil=new THREE.Mesh(new THREE.TubeGeometry(coilPath,120,0.009,7,false),springSteel);
+    stem.add(coil);
+    const retainer=new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.065,0.035,32),pistonAlloy);
+    retainer.position.y=0.16; stem.add(retainer);
+  });
+});
+
+// Crankshaft journal collars and connecting-rod big-end cap details.
+for (let i=0;i<4;i++) {
+  const x=-1.25+i*0.83;
+  const journal=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.34,32),pistonAlloy);
+  journal.rotation.z=Math.PI/2; journal.position.set(x,-0.43,0.10); crankGroup.add(journal);
+  for (const z of [-0.12,0.12]) {
+    const cheek=new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.19,0.09,32),darkMetal);
+    cheek.rotation.z=Math.PI/2; cheek.position.set(x,-0.43,z); crankGroup.add(cheek);
+  }
+}
+
+// Subtle workshop fill and a grazing key light reveal machined edges and casting texture.
+const machiningLight = new THREE.DirectionalLight(0xffe2c2,0.85);
+machiningLight.position.set(3,5,6); scene.add(machiningLight);
+const rimLight = new THREE.DirectionalLight(0x8fcaff,0.75);
+rimLight.position.set(-6,2,3); scene.add(rimLight);
 
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
