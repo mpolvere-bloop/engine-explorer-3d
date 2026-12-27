@@ -434,6 +434,7 @@ body.engineExplodedMode #explode {
   <button id="cycleSpeed" type="button">Speed: 1×</button>
   <button id="stopCycle">■ Stop Cycle</button>
   <button id="xray">X-Ray View</button>
+  <button id="cutaway" type="button">Cutaway View</button>
   <button id="timingView">Timing View</button>
   <button id="realistic">Realistic Mode</button>
   <button id="guidedDisassembly">Guided Disassembly</button>
@@ -1981,6 +1982,60 @@ machiningLight.position.set(3,5,6); scene.add(machiningLight);
 const rimLight = new THREE.DirectionalLight(0x8fcaff,0.75);
 rimLight.position.set(-6,2,3); scene.add(rimLight);
 
+// REALISM UPGRADE 3 — combustion deck and cylinder-head cutaway.
+// Machined fire-ring seats, chamber recesses and port-seat details are grouped
+// with the cylinder head so they travel with it in exploded/removal views.
+const headDetailSteel = new THREE.MeshStandardMaterial({color:0x9aa6ae,metalness:0.88,roughness:0.24});
+const chamberDark = new THREE.MeshStandardMaterial({color:0x202a31,metalness:0.42,roughness:0.76});
+const seatBrass = new THREE.MeshStandardMaterial({color:0xb88a45,metalness:0.78,roughness:0.28});
+const headDetails = new THREE.Group();
+cylinderHead.add(headDetails);
+for (let i=0;i<4;i++) {
+  const x=-1.25+i*0.83;
+  const chamber = new THREE.Mesh(new THREE.CylinderGeometry(0.275,0.275,0.018,48),chamberDark);
+  chamber.position.set(x,0.185,0);
+  headDetails.add(chamber);
+  const fireRing = new THREE.Mesh(new THREE.TorusGeometry(0.305,0.018,10,48),headDetailSteel);
+  fireRing.rotation.x=Math.PI/2;
+  fireRing.position.set(x,0.196,0);
+  headDetails.add(fireRing);
+  // Paired machined valve-seat rings.
+  for (const dx of [-0.15,0.15]) {
+    const seat = new THREE.Mesh(new THREE.TorusGeometry(0.105,0.012,8,32),seatBrass);
+    seat.rotation.x=Math.PI/2;
+    seat.position.set(x+dx,0.208,0.12);
+    headDetails.add(seat);
+  }
+  const plugBoss = new THREE.Mesh(new THREE.CylinderGeometry(0.095,0.115,0.055,32),headDetailSteel);
+  plugBoss.position.set(x,0.215,-0.19);
+  headDetails.add(plugBoss);
+}
+
+// Cutaway removes the near-side casting wall and makes the head translucent,
+// exposing the moving assembly without destroying or reparenting components.
+let cutawayEnabled = false;
+const frontWall = parts.find(part => part.userData.name === "Front Engine Wall");
+const headOriginalMaterial = cylinderHead.material;
+const headCutawayMaterial = headOriginalMaterial.clone();
+headCutawayMaterial.transparent = true;
+headCutawayMaterial.opacity = 0.24;
+headCutawayMaterial.depthWrite = false;
+const cutawayButton = document.getElementById("cutaway");
+cutawayButton.addEventListener("click", () => {
+  if (exploded) {
+    document.getElementById("partDescription").textContent = "Reassemble the engine before switching cutaway mode.";
+    return;
+  }
+  cutawayEnabled = !cutawayEnabled;
+  if (frontWall) frontWall.visible = !cutawayEnabled;
+  cylinderHead.material = cutawayEnabled ? headCutawayMaterial : headOriginalMaterial;
+  cutawayButton.textContent = cutawayEnabled ? "Restore Engine Housing" : "Cutaway View";
+  document.getElementById("lessonTitle").textContent = cutawayEnabled ? "CUTAWAY INSPECTION" : "ENGINE HOUSING RESTORED";
+  document.getElementById("lessonDescription").textContent = cutawayEnabled
+    ? "The near-side block wall is hidden and the cylinder head is translucent so you can inspect the pistons, rods, valves and combustion chambers. Drag to rotate the assembly."
+    : "The engine housing and cylinder head have returned to their normal appearance.";
+});
+
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 
@@ -2251,6 +2306,12 @@ document.getElementById("stop").onclick = () => {
 // RESET
 
 document.getElementById("reset").onclick = () => {
+  if (cutawayEnabled) {
+    cutawayEnabled = false;
+    if (frontWall) frontWall.visible = true;
+    cylinderHead.material = headOriginalMaterial;
+    cutawayButton.textContent = "Cutaway View";
+  }
   stopLessonCycle();
   running = false;
   exploded = false;
@@ -2673,8 +2734,42 @@ function animate() {
       positionRod(rods[i],top,bottom);
     });
 
-    // Rotating crankshaft demonstration.
+    // Rotating crankshaft and synchronized overhead camshafts.
     crankGroup.rotation.x = engineAngle;
+    if (typeof camshafts !== "undefined") {
+      camshafts.forEach(cam => { cam.rotation.x = engineAngle * 0.5; });
+    }
+
+    // Approximate four-stroke valve events over a 720-degree crank cycle.
+    // Each camshaft turns once for every two crankshaft revolutions.
+    valves.forEach((v, i) => {
+      const localCycle = ((engineAngle + pistons[i].phase) % (Math.PI * 4) + Math.PI * 4) % (Math.PI * 4);
+      const intakeLift = localCycle < Math.PI ? Math.sin(localCycle / Math.PI * Math.PI) : 0;
+      const exhaustPhase = localCycle - Math.PI * 3;
+      const exhaustLift = exhaustPhase >= 0 ? Math.sin(Math.min(1, exhaustPhase / Math.PI) * Math.PI) : 0;
+      const intakeY = Math.max(0, intakeLift) * 0.12;
+      const exhaustY = Math.max(0, exhaustLift) * 0.12;
+      v.intake.position.y = 1.43 - intakeY;
+      v.intakeStem.position.y = 1.62 - intakeY;
+      v.exhaust.position.y = 1.43 - exhaustY;
+      v.exhaustStem.position.y = 1.62 - exhaustY;
+      const firing = localCycle > Math.PI * 2 && localCycle < Math.PI * 2 + 0.28;
+      sparkPlugs[i].material = firing ? sparkMaterial : gold;
+      const flame = combustionEffects[i];
+      flame.visible = firing;
+      if (firing) {
+        flame.scale.setScalar(0.45 + (1 - (localCycle - Math.PI * 2) / 0.28) * 0.65);
+        flame.material.opacity = 0.72;
+      }
+    });
+  } else {
+    // Return moving valvetrain parts to their seated positions when stopped.
+    valves.forEach(v => {
+      v.intake.position.y = 1.43; v.intakeStem.position.y = 1.62;
+      v.exhaust.position.y = 1.43; v.exhaustStem.position.y = 1.62;
+    });
+    combustionEffects.forEach(flame => { flame.visible = false; });
+    sparkPlugs.forEach(plug => { plug.material = gold; });
   }
 
   // SMOOTH LESSON ANIMATION
@@ -3182,6 +3277,7 @@ function updateGuidedControls() {
     "cycleSpeed",
     "realistic",
     "xray",
+    "cutaway",
     "guidedDisassembly",
     "rpmSlider"
   ];
