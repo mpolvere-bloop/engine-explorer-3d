@@ -1480,6 +1480,10 @@ let running = false;
 let exploded = false;
 let engineAngle = 0;
 let engineSpeed = 3;
+// Upgrade 8: engine speed ramps smoothly during startup and shutdown.
+let engineSpeedCurrent = 0;
+let engineStopping = false;
+let engineStartElapsed = 0;
 
 
 // FOUR-STROKE LEARNING MODE
@@ -2295,32 +2299,33 @@ document.getElementById("run").onclick = () => {
   }
 
   running = true;
+  engineStopping = false;
+  engineSpeedCurrent = 0;
+  engineStartElapsed = 0;
 
-  document.getElementById("run").textContent = "ENGINE RUNNING";
+  document.getElementById("run").textContent = "STARTING...";
 
   document.getElementById("partName").textContent =
-    "Engine Operating";
+    "Engine Starting";
 
   document.getElementById("partDescription").textContent =
-    "Watch the pistons move and the crankshaft rotate. This is an educational motion demonstration.";
+    "The starter is bringing the engine up to idle speed. RPM will rise smoothly before settling at the selected speed.";
 };
 
 // STOP ENGINE
 
 document.getElementById("stop").onclick = () => {
   stopLessonCycle();
-  running = false;
-
-  document.getElementById("run").textContent = "RUN ENGINE";
-
-  updateCrankKinematics(0);
-  crankGroup.rotation.z = 0;
-
-  document.getElementById("partName").textContent =
-    "Engine Stopped";
-
+  if (!running) {
+    document.getElementById("partName").textContent = "Engine Stopped";
+    document.getElementById("partDescription").textContent = "The engine is already stopped.";
+    return;
+  }
+  engineStopping = true;
+  document.getElementById("run").textContent = "SHUTTING DOWN...";
+  document.getElementById("partName").textContent = "Engine Shutdown";
   document.getElementById("partDescription").textContent =
-    "The engine demonstration has stopped.";
+    "Fuel and ignition are cut. The crankshaft and valvetrain are slowing naturally to a stop.";
 };
 
 // RESET
@@ -2761,8 +2766,32 @@ function animate() {
   const delta = Math.min(clock.getDelta(),0.05);
   updateFluidFlows(clock.elapsedTime);
 
+  // Starter acceleration, stable idle, throttle response and coast-down.
   if (running) {
-    engineAngle += delta * engineSpeed;
+    const targetSpeed = engineStopping ? 0 : engineSpeed;
+    const response = engineStopping ? 1.35 : (engineStartElapsed < 1.8 ? 2.0 : 3.2);
+    engineSpeedCurrent += (targetSpeed - engineSpeedCurrent) * Math.min(1, delta * response);
+    if (!engineStopping) engineStartElapsed += delta;
+    if (!engineStopping && engineStartElapsed > 1.4) {
+      document.getElementById("run").textContent = "ENGINE RUNNING";
+      document.getElementById("partName").textContent = "Engine Operating";
+      document.getElementById("partDescription").textContent =
+        "The engine has settled into its running speed. Adjust the RPM slider to change engine speed.";
+    }
+    if (engineStopping && engineSpeedCurrent < 0.035) {
+      running = false;
+      engineStopping = false;
+      engineSpeedCurrent = 0;
+      updateCrankKinematics(0);
+      crankGroup.rotation.z = 0;
+      document.getElementById("run").textContent = "RUN ENGINE";
+      document.getElementById("partName").textContent = "Engine Stopped";
+      document.getElementById("partDescription").textContent = "The engine has coasted to a complete stop.";
+    }
+  }
+
+  if (running) {
+    engineAngle += delta * engineSpeedCurrent;
 
     // Pistons, rods and crank throws share one exact slider-crank calculation.
     updateCrankKinematics(engineAngle);
