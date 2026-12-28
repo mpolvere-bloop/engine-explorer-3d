@@ -3339,6 +3339,78 @@ document.getElementById("guidedDisassembly").onclick = () => {
   showDisassemblyStep();
 };
 
+
+
+// REALISM UPGRADE 5 — split connecting-rod big ends, bearing shells and fasteners.
+// These details are children of the animated rods, so they follow rod angle and stroke.
+const rodCapSteel = new THREE.MeshStandardMaterial({color:0x8f9ba3,metalness:0.88,roughness:0.25});
+const bearingBronze = new THREE.MeshStandardMaterial({color:0x9b7950,metalness:0.78,roughness:0.3});
+const rodBoltDark = new THREE.MeshStandardMaterial({color:0x252d33,metalness:0.72,roughness:0.3});
+const mainBearingDark = new THREE.MeshStandardMaterial({color:0x343e45,metalness:0.75,roughness:0.28});
+
+rods.forEach((rod, index) => {
+  // The big-end eye and split cap sit at the crank end of the connecting rod.
+  const bigEye = new THREE.Mesh(new THREE.TorusGeometry(0.118,0.027,10,40), rodCapSteel);
+  bigEye.rotation.x = Math.PI/2;
+  bigEye.position.set(0,-0.445,0);
+  rod.add(bigEye);
+
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.137,0.137,0.095,40,1,false), rodCapSteel);
+  cap.position.set(0,-0.445,0);
+  rod.add(cap);
+
+  // Bronze-toned bearing shell visible around the inside edge of the big end.
+  const shell = new THREE.Mesh(new THREE.TorusGeometry(0.103,0.012,8,40), bearingBronze);
+  shell.rotation.x = Math.PI/2;
+  shell.position.set(0,-0.445,0.052);
+  rod.add(shell);
+
+  // Paired high-tensile cap bolts with hex heads and dark recessed centers.
+  for (const side of [-1,1]) {
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,0.055,6), rodCapSteel);
+    bolt.position.set(side*0.105,-0.445,0.045);
+    rod.add(bolt);
+    const recess = new THREE.Mesh(new THREE.CylinderGeometry(0.009,0.009,0.006,6), rodBoltDark);
+    recess.position.set(side*0.105,-0.445,0.075);
+    rod.add(recess);
+  }
+
+  // Small-end bronze wrist-pin bushing and machined shoulder.
+  const smallEye = new THREE.Mesh(new THREE.TorusGeometry(0.066,0.014,8,32), bearingBronze);
+  smallEye.rotation.x = Math.PI/2;
+  smallEye.position.set(0,0.445,0);
+  rod.add(smallEye);
+});
+
+// Main-bearing saddle caps along the crankcase, with visible cap bolts.
+// They are fixed to the block; the crankshaft remains free to rotate through them.
+for (let i=0; i<5; i++) {
+  const x = -1.48 + i*0.74;
+  const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.22,0.16,0.82), castingDark);
+  saddle.position.set(x,-0.52,0);
+  engine.add(saddle);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.30,0.12,0.90), realismMetal);
+  cap.position.set(x,-0.64,0);
+  engine.add(cap);
+  for (const z of [-0.34,0.34]) {
+    const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.075,6), machinedSteel);
+    stud.position.set(x,-0.64,z);
+    engine.add(stud);
+    const washer = new THREE.Mesh(new THREE.CylinderGeometry(0.052,0.052,0.012,24), darkRecess);
+    washer.position.set(x,-0.585,z);
+    engine.add(washer);
+  }
+}
+
+// Crankshaft oil-feed drillings: small dark openings on each visible crankpin.
+for (let i=0; i<4; i++) {
+  const x=-1.25+i*0.83;
+  const oilPort = new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.012,16), darkRecess);
+  oilPort.rotation.x=Math.PI/2;
+  oilPort.position.set(x,-0.55,0.126);
+  crankGroup.add(oilPort);
+}
+
 </script>
 </body>
 </html>
