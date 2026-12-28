@@ -2282,6 +2282,73 @@ if (guidedDisassemblyActive) {
   if (partsDrawer.classList.contains("open")) refreshPartsCatalog();
 };
 
+// UPGRADE 9: synthesized engine audio (generated locally; no audio files/network required).
+let engineAudioContext = null;
+let engineAudioMaster = null;
+let engineAudioOscillators = [];
+let engineAudioPulse = null;
+let engineAudioPulseGain = null;
+let engineAudioFilter = null;
+let engineAudioStarted = false;
+
+function startEngineAudio() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+  try {
+    if (!engineAudioContext) {
+      engineAudioContext = new AudioCtx();
+      engineAudioMaster = engineAudioContext.createGain();
+      engineAudioMaster.gain.value = 0;
+      engineAudioMaster.connect(engineAudioContext.destination);
+
+      engineAudioFilter = engineAudioContext.createBiquadFilter();
+      engineAudioFilter.type = "lowpass";
+      engineAudioFilter.frequency.value = 420;
+      engineAudioFilter.Q.value = 0.8;
+      engineAudioFilter.connect(engineAudioMaster);
+
+      [1, 2, 3, 4].forEach((harmonic, index) => {
+        const osc = engineAudioContext.createOscillator();
+        const gain = engineAudioContext.createGain();
+        osc.type = index === 0 ? "sawtooth" : "triangle";
+        gain.gain.value = [0.34, 0.13, 0.055, 0.025][index];
+        osc.connect(gain); gain.connect(engineAudioFilter); osc.start();
+        engineAudioOscillators.push({osc, harmonic});
+      });
+
+      // Soft, repeating exhaust/combustion thump.
+      engineAudioPulse = engineAudioContext.createOscillator();
+      engineAudioPulse.type = "sine";
+      engineAudioPulse.frequency.value = 42;
+      engineAudioPulseGain = engineAudioContext.createGain();
+      engineAudioPulseGain.gain.value = 0.0;
+      engineAudioPulse.connect(engineAudioPulseGain);
+      engineAudioPulseGain.connect(engineAudioMaster);
+      engineAudioPulse.start();
+    }
+    if (engineAudioContext.state === "suspended") engineAudioContext.resume();
+    const now = engineAudioContext.currentTime;
+    engineAudioMaster.gain.cancelScheduledValues(now);
+    engineAudioMaster.gain.setTargetAtTime(0.22, now, 0.22);
+    engineAudioStarted = true;
+  } catch (err) { console.warn("Engine audio could not start:", err); }
+}
+
+function updateEngineAudio() {
+  if (!engineAudioContext || !engineAudioStarted) return;
+  const now = engineAudioContext.currentTime;
+  const rpm = running ? Math.max(0, engineSpeedCurrent * 300) : 0;
+  const firingHz = Math.max(0.01, rpm / 60 * 2); // four-cylinder, four-stroke firing events
+  engineAudioOscillators.forEach(({osc, harmonic}) => {
+    osc.frequency.setTargetAtTime(Math.max(8, firingHz * harmonic), now, 0.08);
+  });
+  engineAudioPulse.frequency.setTargetAtTime(Math.max(24, firingHz * 0.55), now, 0.1);
+  engineAudioFilter.frequency.setTargetAtTime(260 + Math.min(1500, rpm * 0.19), now, 0.12);
+  engineAudioPulseGain.gain.setTargetAtTime(running ? 0.045 + Math.min(0.07, rpm / 65000) : 0, now, 0.08);
+  engineAudioMaster.gain.setTargetAtTime(running ? 0.22 : 0, now, running ? 0.12 : 0.35);
+  if (!running && engineAudioMaster.gain.value < 0.002) engineAudioStarted = false;
+}
+
 // RUN ENGINE
 
 document.getElementById("run").onclick = () => {
@@ -2298,6 +2365,7 @@ document.getElementById("run").onclick = () => {
     return;
   }
 
+  startEngineAudio();
   running = true;
   engineStopping = false;
   engineSpeedCurrent = 0;
@@ -2339,6 +2407,8 @@ document.getElementById("reset").onclick = () => {
   }
   stopLessonCycle();
   running = false;
+  engineStopping = false;
+  engineSpeedCurrent = 0;
   exploded = false;
   engineAngle = 0;
   guidedDisassemblyActive = false;
@@ -2765,6 +2835,7 @@ function animate() {
 
   const delta = Math.min(clock.getDelta(),0.05);
   updateFluidFlows(clock.elapsedTime);
+  updateEngineAudio();
 
   // Starter acceleration, stable idle, throttle response and coast-down.
   if (running) {
