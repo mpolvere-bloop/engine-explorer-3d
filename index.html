@@ -2772,26 +2772,40 @@ function animate() {
       camshafts.forEach(cam => { cam.rotation.x = engineAngle * 0.5; });
     }
 
-    // Approximate four-stroke valve events over a 720-degree crank cycle.
-    // Each camshaft turns once for every two crankshaft revolutions.
+    // More realistic 720-degree valve and ignition timing.
+    // Intake: opens 10° BTDC, closes 40° ABDC. Exhaust: opens 45° BBDC,
+    // closes 10° ATDC. The four cylinders fire in the 1-3-4-2 sequence.
+    const cycle = Math.PI * 4;
+    const wrapped = (a) => ((a % cycle) + cycle) % cycle;
+    const liftWindow = (angle, startDeg, endDeg, maxLift) => {
+      const a = angle * 180 / Math.PI;
+      let span = endDeg - startDeg;
+      let pos = a - startDeg;
+      if (pos < 0) pos += 720;
+      if (pos > span) return 0;
+      const t = pos / span;
+      // Rounded cam profile: gentle opening/closing ramps and a smooth nose.
+      return maxLift * Math.pow(Math.sin(Math.PI * t), 0.72);
+    };
     valves.forEach((v, i) => {
-      const localCycle = ((engineAngle + pistons[i].phase) % (Math.PI * 4) + Math.PI * 4) % (Math.PI * 4);
-      const intakeLift = localCycle < Math.PI ? Math.sin(localCycle / Math.PI * Math.PI) : 0;
-      const exhaustPhase = localCycle - Math.PI * 3;
-      const exhaustLift = exhaustPhase >= 0 ? Math.sin(Math.min(1, exhaustPhase / Math.PI) * Math.PI) : 0;
-      const intakeY = Math.max(0, intakeLift) * 0.12;
-      const exhaustY = Math.max(0, exhaustLift) * 0.12;
-      v.intake.position.y = 1.43 - intakeY;
-      v.intakeStem.position.y = 1.62 - intakeY;
-      v.exhaust.position.y = 1.43 - exhaustY;
-      v.exhaustStem.position.y = 1.62 - exhaustY;
-      const firing = localCycle > Math.PI * 2 && localCycle < Math.PI * 2 + 0.28;
+      const localCycle = wrapped(engineAngle + cylinderOffsets[i] * Math.PI);
+      const intakeLift = liftWindow(localCycle, 710, 220, 0.135);
+      const exhaustLift = liftWindow(localCycle, 495, 730, 0.135);
+      v.intake.position.y = 1.43 - intakeLift;
+      v.intakeStem.position.y = 1.62 - intakeLift;
+      v.exhaust.position.y = 1.43 - exhaustLift;
+      v.exhaustStem.position.y = 1.62 - exhaustLift;
+
+      // Spark occurs just before TDC on the compression stroke.
+      const sparkAngle = wrapped(localCycle - 352 * Math.PI / 180);
+      const firing = sparkAngle < 9 * Math.PI / 180;
       sparkPlugs[i].material = firing ? sparkMaterial : gold;
       const flame = combustionEffects[i];
       flame.visible = firing;
       if (firing) {
-        flame.scale.setScalar(0.45 + (1 - (localCycle - Math.PI * 2) / 0.28) * 0.65);
-        flame.material.opacity = 0.72;
+        const pulse = 1 - sparkAngle / (9 * Math.PI / 180);
+        flame.scale.setScalar(0.42 + pulse * 0.72);
+        flame.material.opacity = 0.78 * pulse;
       }
     });
   } else {
