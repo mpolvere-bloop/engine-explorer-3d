@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Engine Explorer 3D — Realism Upgrade 2</title>
+<title>Engine Explorer 3D — Realism Upgrade 4</title>
 
 <style>
 * { box-sizing: border-box; }
@@ -1094,6 +1094,7 @@ for (let i = 0; i < 4; i++) {
 // CRANKSHAFT ASSEMBLY
 
 const crankGroup = new THREE.Group();
+crankGroup.position.y = -0.55; // Put the group origin on the crankshaft centerline.
 engine.add(crankGroup);
 
 // Main shaft: its length runs along the X axis.
@@ -1104,30 +1105,37 @@ const shaft = new THREE.Mesh(
 );
 
 shaft.rotation.z = Math.PI/2;
-shaft.position.y = -0.55;
+shaft.position.y = 0;
 crankGroup.add(shaft);
 
-// Crank webs and offset pins
+// Crank webs and offset pins. Cylinders 1/4 share a throw;
+// cylinders 2/3 use the opposite throw, matching an inline-four crank.
+const crankThrows = [];
+const crankPhase = [0, Math.PI, Math.PI, 0];
+const crankRadius = 0.20;
+const connectingRodLength = 0.79;
 
 for (let i=0; i<4; i++) {
   const x = -1.25 + i*0.83;
+  const throwGroup = new THREE.Group();
+  throwGroup.position.set(x, 0, 0);
+  throwGroup.rotation.x = crankPhase[i];
+  crankGroup.add(throwGroup);
+  crankThrows.push(throwGroup);
 
   const web = new THREE.Mesh(
     new THREE.BoxGeometry(0.18,0.65,0.22),
     darkMetal
   );
-
-  web.position.set(x,-0.55,0);
-  crankGroup.add(web);
+  throwGroup.add(web);
 
   const pin = new THREE.Mesh(
     new THREE.CylinderGeometry(0.11,0.11,0.23,24),
     gold
   );
-
   pin.rotation.z = Math.PI/2;
-  pin.position.set(x,-0.35,0);
-  crankGroup.add(pin);
+  pin.position.set(0, crankRadius, 0);
+  throwGroup.add(pin);
 }
 
 // CRANKSHAFT INFORMATION MARKER
@@ -1171,6 +1179,29 @@ function positionRod(rod, top, bottom) {
   );
   rod.scale.set(1,length,1);
 }
+
+// Exact slider-crank geometry: piston travel, crank throw and rod angle
+// are all calculated from the same crank angle for mechanically coherent motion.
+function updateCrankKinematics(angle) {
+  crankGroup.rotation.x = angle;
+  pistons.forEach((p, i) => {
+    const theta = angle + p.phase;
+    const crankY = -0.55 + crankRadius * Math.cos(theta);
+    const crankZ = crankRadius * Math.sin(theta);
+    const rodVertical = Math.sqrt(
+      Math.max(0.0001, connectingRodLength * connectingRodLength - crankZ * crankZ)
+    );
+    const wristPinY = crankY + rodVertical;
+    p.mesh.position.y = wristPinY + 0.13;
+
+    const top = new THREE.Vector3(p.x, wristPinY, 0);
+    const bottom = new THREE.Vector3(p.x, crankY, crankZ);
+    positionRod(rods[i], top, bottom);
+  });
+}
+
+// Set the complete mechanism to a coherent starting position before rendering.
+updateCrankKinematics(0);
 
 // CAMSHAFT ASSEMBLY
 
@@ -2280,21 +2311,8 @@ document.getElementById("stop").onclick = () => {
 
   document.getElementById("run").textContent = "RUN ENGINE";
 
-  pistons.forEach(p => {
-    p.mesh.position.y = p.homeY;
-  });
-
-  crankGroup.rotation.x = 0;
+  updateCrankKinematics(0);
   crankGroup.rotation.z = 0;
-
-  rods.forEach((rod,i) => {
-    const x = pistons[i].x;
-    positionRod(
-      rod,
-      new THREE.Vector3(x,0.12,0),
-      new THREE.Vector3(x,-0.35,0)
-    );
-  });
 
   document.getElementById("partName").textContent =
     "Engine Stopped";
@@ -2341,19 +2359,7 @@ sparkPlugs.forEach(plug => {
   });
 
   crankGroup.rotation.set(0,0,0);
-
-  pistons.forEach(p => {
-    p.mesh.position.y = p.homeY;
-  });
-
-  rods.forEach((rod,i) => {
-    const x = pistons[i].x;
-    positionRod(
-      rod,
-      new THREE.Vector3(x,0.12,0),
-      new THREE.Vector3(x,-0.35,0)
-    );
-  });
+  updateCrankKinematics(0);
 
   document.getElementById("run").textContent = "RUN ENGINE";
   document.getElementById("explode").textContent = "Exploded View";
@@ -2711,31 +2717,10 @@ function animate() {
   if (running) {
     engineAngle += delta * engineSpeed;
 
-    // Four pistons move in repeating phases.
-    pistons.forEach((p,i) => {
-      const angle = engineAngle + p.phase;
-
-      const travel = Math.cos(angle);
-
-      p.mesh.position.y = p.homeY + travel*0.32;
-
-      const top = new THREE.Vector3(
-        p.x,
-        p.mesh.position.y-0.13,
-        0
-      );
-
-      const bottom = new THREE.Vector3(
-        p.x,
-        -0.35 + Math.cos(angle)*0.22,
-        0.12 + Math.sin(angle)*0.12
-      );
-
-      positionRod(rods[i],top,bottom);
-    });
+    // Pistons, rods and crank throws share one exact slider-crank calculation.
+    updateCrankKinematics(engineAngle);
 
     // Rotating crankshaft and synchronized overhead camshafts.
-    crankGroup.rotation.x = engineAngle;
     if (typeof camshafts !== "undefined") {
       camshafts.forEach(cam => { cam.rotation.x = engineAngle * 0.5; });
     }
@@ -2783,27 +2768,7 @@ function animate() {
 
     const angle = Math.PI * (cycleIndex + Math.min(phase, 1));
 
-    pistons.forEach((p, i) => {
-
-      p.mesh.position.y =
-        p.homeY + Math.cos(angle) * 0.32;
-
-      const top = new THREE.Vector3(
-        p.x,
-        p.mesh.position.y - 0.13,
-        0
-      );
-
-      const bottom = new THREE.Vector3(
-        p.x,
-        -0.35 + Math.cos(angle) * 0.22,
-        0.12 + Math.sin(angle) * 0.12
-      );
-
-      positionRod(rods[i], top, bottom);
-    });
-
-    crankGroup.rotation.x = angle;
+    updateCrankKinematics(angle);
   }
 
   // ANIMATE AIR AND FUEL PARTICLES
@@ -2909,28 +2874,7 @@ function animate() {
     const crankAngle =
       Math.PI * (cycleIndex + progress);
 
-    pistons.forEach((p, i) => {
-
-      const angle =
-        crankAngle + cylinderOffsets[i] * Math.PI;
-
-      p.mesh.position.y =
-        p.homeY + Math.cos(angle) * 0.32;
-
-      const top = new THREE.Vector3(
-        p.x,
-        p.mesh.position.y - 0.13,
-        0
-      );
-
-      const bottom = new THREE.Vector3(
-        p.x,
-        -0.35 + Math.cos(angle) * 0.22,
-        0.12 + Math.sin(angle) * 0.12
-      );
-
-      positionRod(rods[i], top, bottom);
-    });
+    updateCrankKinematics(crankAngle);
 
     // REALISTIC VALVE AND IGNITION TIMING
 
