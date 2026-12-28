@@ -1958,7 +1958,9 @@ pistons.forEach((p,i) => {
 for (let i=0;i<4;i++) {
   const x=-1.25+i*0.83;
   const liner = new THREE.Mesh(new THREE.CylinderGeometry(0.322,0.322,1.04,48,1,true),boreSteel);
-  liner.position.set(x,0.84,0); engine.add(liner);
+  liner.position.set(x,0.84,0);
+  liner.userData.partName = "Cylinder Sleeve Liner "+(i+1);
+  engine.add(liner);
   const lip = new THREE.Mesh(new THREE.TorusGeometry(0.333,0.026,10,48),pistonAlloy);
   lip.rotation.x=Math.PI/2; lip.position.set(x,1.445,0); engine.add(lip);
   const boreShadow = new THREE.Mesh(new THREE.CircleGeometry(0.30,48),castingDark);
@@ -2594,13 +2596,15 @@ document.getElementById("xray").onclick = () => {
       ""
     ).toLowerCase();
 
+    const isSleeve = name.includes("sleeve") || name.includes("liner");
     const isCasing =
-  !name.includes("piston") &&
-  (
-    name.includes("block") ||
-    name.includes("wall") ||
-    name.includes("cylinder")
-  );
+      !name.includes("piston") &&
+      (
+        isSleeve ||
+        name.includes("block") ||
+        name.includes("wall") ||
+        name.includes("cylinder")
+      );
 
     if (!isCasing) return;
 
@@ -2610,8 +2614,9 @@ document.getElementById("xray").onclick = () => {
 
       part.material = part.material.clone();
       part.material.transparent = true;
-      part.material.opacity = 0.12;
+      part.material.opacity = isSleeve ? 0.035 : 0.12;
       part.material.depthWrite = false;
+      part.material.side = THREE.DoubleSide;
 
     } else if (xrayMaterials.has(part)) {
 
