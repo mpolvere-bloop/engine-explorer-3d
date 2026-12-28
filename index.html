@@ -2710,6 +2710,47 @@ function updateExplodedLabels() {
     `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="#b9efff" stroke="#0877b9" stroke-width="2"/>`;
 }
 
+// UPGRADE 6 — visible fluid circulation in the oil, coolant and fuel systems.
+// These animated markers follow the already-modeled galleries and hoses.
+const fluidFlowSystems = [];
+function addFluidFlow(name, points, color, radius, count, speed, pulse=false) {
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(p[0],p[1],p[2])));
+  const material = new THREE.MeshBasicMaterial({color, transparent:true, opacity:0.92, depthWrite:false});
+  const geometry = new THREE.SphereGeometry(radius,10,10);
+  const markers=[];
+  for(let i=0;i<count;i++) {
+    const marker = new THREE.Mesh(geometry,material);
+    marker.visible=false;
+    engine.add(marker);
+    markers.push({mesh:marker,offset:i/count});
+  }
+  fluidFlowSystems.push({name,curve,markers,speed,pulse});
+}
+// Amber oil: sump pickup → pump/filter → main gallery → bearing feeds.
+addFluidFlow('Oil circulation',[
+  [1.05,-0.88,0.25],[1.45,-0.90,0.45],[1.85,-0.82,0.72],[2.12,-0.58,0.72],
+  [1.75,-0.22,0.72],[0.95,-0.10,0.58],[0.10,-0.08,0.52],[-0.85,-0.12,0.48],[-1.35,-0.08,0.65]
+],0xffb52e,0.027,18,0.16);
+// Blue coolant: water-pump outlet through the block/head and back down the return hose.
+addFluidFlow('Coolant circulation',[
+  [1.95,-0.04,1.16],[2.30,0.25,1.28],[2.40,0.70,1.30],[2.35,1.35,1.25],
+  [1.80,1.82,0.92],[1.10,1.78,0.78],[0.20,1.78,0.78],[-0.70,1.78,0.78],
+  [-1.45,1.50,0.90],[-1.95,0.90,1.10],[-2.25,0.10,1.35],[-2.05,-0.55,1.20],[-1.20,-0.88,0.95],[0.20,-0.92,0.90],[1.40,-0.70,1.00]
+],0x36c9ff,0.032,24,0.095);
+// Fuel moves along the rail in short pulses toward the four injectors.
+addFluidFlow('Fuel delivery',[
+  [2.18,1.65,-1.50],[1.95,1.85,-1.40],[1.50,2.10,-1.28],[0.70,2.12,-1.22],[-0.10,2.12,-1.20],[-0.90,2.12,-1.18],[-1.25,1.95,-1.18]
+],0x65e5ff,0.024,14,0.24,true);
+function updateFluidFlows(elapsed) {
+  fluidFlowSystems.forEach(system=>{
+    system.markers.forEach(({mesh,offset})=>{
+      const phase=(elapsed*system.speed+offset)%1;
+      mesh.visible=running && (!system.pulse || Math.sin(phase*Math.PI*2)>-0.35);
+      if(mesh.visible) mesh.position.copy(system.curve.getPointAt(phase));
+    });
+  });
+}
+
 function animate() {
   requestAnimationFrame(animate);
 
@@ -2718,6 +2759,7 @@ function animate() {
   }
 
   const delta = Math.min(clock.getDelta(),0.05);
+  updateFluidFlows(clock.elapsedTime);
 
   if (running) {
     engineAngle += delta * engineSpeed;
